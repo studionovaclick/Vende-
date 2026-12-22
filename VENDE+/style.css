@@ -1,0 +1,260 @@
+:root {
+--bg-main: #060913;
+--bg-card: #0D1323;
+--bg-elevated: #141C31;
+--accent-blue: #1877F2;
+--accent-emerald: #10B981;
+--accent-amber: #F59E0B;
+--store-accent: #1877F2;
+--store-bg: #060913;
+--store-card-bg: #0D1323;
+--store-text-primary: #F8FAFC;
+--store-text-secondary: #94A3B8;
+--store-btn-bg: #1877F2;
+--store-font: 'Inter', system-ui, sans-serif;
+}
+
+{
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+}
+html, body {
+max-width: 100%;
+overflow-x: hidden;
+font-family: 'Inter', system-ui, -apple-system, sans-serif;
+background-color: var(--bg-main);
+color: #F8FAFC;
+scroll-behavior: smooth;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+text-rendering: optimizeLegibility;
+}
+.cyber-grid-bg {
+background-image:
+radial-gradient(circle at 12% 8%, rgba(24, 119, 242, 0.14), transparent 36%),
+radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.12), transparent 36%),
+linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+background-size: 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.glass-panel {
+background: linear-gradient(180deg, rgba(16, 24, 44, 0.90) 0%, rgba(11, 17, 32, 0.94) 100%);
+backdrop-filter: blur(22px);
+-webkit-backdrop-filter: blur(22px);
+border: 1px solid rgba(148, 163, 184, 0.14);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -10px rgba(0, 0, 0, 0.55);
+}
+.fb-card {
+background: linear-gradient(180deg, rgba(16, 24, 44, 0.96) 0%, rgba(12, 18, 34, 0.98) 100%);
+border: 1px solid rgba(148, 163, 184, 0.14);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 30px -10px rgba(0, 0, 0, 0.65);
+transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.fb-card:hover {
+border-color: rgba(56, 189, 248, 0.32);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 38px -12px rgba(24, 119, 242, 0.22);
+}
+
+/* Logo VENDE+ Animado */
+@keyframes logoFloat {
+0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+25% { transform: translateY(-3px) rotate(-5deg) scale(1.06); }
+75% { transform: translateY(-2px) rotate(4deg) scale(1.04); }
+}
+@keyframes logoShimmerSweep {
+0% { transform: translateX(-140%) skewX(-22deg); }
+55%, 100% { transform: translateX(240%) skewX(-22deg); }
+}
+@keyframes holoRingPulse {
+0%, 100% { box-shadow: 0 0 20px rgba(24, 119, 242, 0.55), 0 0 36px rgba(16, 185, 129, 0.25); }
+50% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.85), 0 0 48px rgba(16, 185, 129, 0.48); }
+}
+@keyframes sloganPulseGlow {
+0%, 100% { opacity: 0.85; }
+50% { opacity: 1; text-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+}
+.vende-logo-orb {
+position: relative;
+overflow: hidden;
+animation: holoRingPulse 3.2s ease-in-out infinite;
+transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .vende-logo-orb {
+transform: scale(1.1) rotate(-6deg);
+}
+.vende-logo-orb::after {
+content: '';
+position: absolute;
+top: 0; left: 0; width: 45%; height: 100%;
+background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+animation: logoShimmerSweep 3.5s infinite;
+}
+.vende-logo-bolt {
+animation: logoFloat 2.6s ease-in-out infinite;
+transition: transform 0.3s ease;
+}
+.group:hover .vende-logo-bolt {
+transform: scale(1.2) rotate(12deg);
+}
+.vende-slogan-live {
+animation: sloganPulseGlow 3.8s ease-in-out infinite;
+}
+
+/* Aura & Orbes Futuristas */
+@keyframes auroraDrift {
+0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+50% { transform: translate3d(28px, -18px, 0) scale(1.08); }
+}
+.futuristic-aurora-orb {
+animation: auroraDrift 11s ease-in-out infinite;
+pointer-events: none;
+}
+
+/* Escaneo Láser en Portada */
+@keyframes coverLaserScan {
+0% { transform: translateY(-100%); opacity: 0; }
+15% { opacity: 0.55; }
+85% { opacity: 0.55; }
+100% { transform: translateY(320%); opacity: 0; }
+}
+.cover-laser-line {
+position: absolute;
+left: 0; right: 0; top: 0; height: 2px;
+background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.75), rgba(16, 185, 129, 0.85), transparent);
+box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+animation: coverLaserScan 6.5s linear infinite;
+pointer-events: none;
+}
+
+/* Banner Superior Futurista (Marquee + Efectos PRO) */
+@keyframes marqueeSlideLeft {
+0% { transform: translate3d(100%, 0, 0); }
+100% { transform: translate3d(-100%, 0, 0); }
+}
+@keyframes marqueeNeonPulse {
+0%, 100% { filter: brightness(1); box-shadow: inset 0 0 14px rgba(56,189,248,0.2); }
+50% { filter: brightness(1.18); box-shadow: inset 0 0 26px rgba(16,185,129,0.45); }
+}
+@keyframes marqueeCyberWave {
+0%, 100% { transform: translateY(0px); }
+50% { transform: translateY(-2.5px); }
+}
+@keyframes bannerLaserSweep {
+0% { transform: translateX(-120%) skewX(-25deg); }
+60%, 100% { transform: translateX(340%) skewX(-25deg); }
+}
+.store-marquee-wrapper {
+overflow: hidden;
+position: relative;
+cursor: pointer;
+transition: all 0.3s ease;
+}
+.store-marquee-wrapper::after {
+content: '';
+position: absolute;
+top: 0; left: 0; width: 28%; height: 100%;
+background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+animation: bannerLaserSweep 3.8s infinite;
+pointer-events: none;
+}
+.store-marquee-wrapper:hover {
+filter: brightness(1.12);
+}
+.store-marquee-wrapper:hover .store-marquee-track {
+animation-play-state: paused;
+}
+.store-marquee-track {
+display: inline-block;
+white-space: nowrap;
+will-change: transform;
+animation: marqueeSlideLeft 18s linear infinite;
+}
+.banner-motion-pulse {
+animation: marqueeNeonPulse 2.4s ease-in-out infinite;
+}
+.banner-motion-wave .store-marquee-text-inner {
+display: inline-block;
+animation: marqueeCyberWave 2.2s ease-in-out infinite;
+}
+.banner-motion-static .store-marquee-track {
+animation: none;
+display: block;
+text-align: center;
+}
+
+/* Animaciones Ambientales de Portada & Rebote en Todos los Bordes */
+@keyframes snowFall {
+0% { transform: translateY(-24px) rotate(0deg); opacity: 0; }
+12% { opacity: 0.95; }
+88% { opacity: 0.9; }
+100% { transform: translateY(290px) rotate(360deg); opacity: 0; }
+}
+@keyframes driveAcross {
+0% { transform: translateX(-130%); }
+100% { transform: translateX(115vw); }
+}
+@keyframes floatPulse {
+0%, 100% { transform: translateY(0px) scale(1); }
+50% { transform: translateY(-8px) scale(1.04); }
+}
+@keyframes badgeSweepAcross {
+0% { left: 4%; transform: translateX(0); }
+50% { left: 96%; transform: translateX(-100%); }
+100% { left: 4%; transform: translateX(0); }
+}
+.ambient-snow { position: absolute; top: -12px; animation: snowFall linear infinite; pointer-events: none; user-select: none; }
+.ambient-car { position: absolute; bottom: 12px; left: 0; animation: driveAcross 12s linear infinite; pointer-events: auto; cursor: pointer; }
+.ambient-float { animation: floatPulse 3s ease-in-out infinite; pointer-events: auto; cursor: pointer; }
+.ambient-sweep { animation: badgeSweepAcross 6s ease-in-out infinite; pointer-events: auto; cursor: pointer; }
+.ambient-dvd-bounce {
+position: absolute;
+top: 0; left: 0;
+pointer-events: auto;
+cursor: pointer;
+will-change: transform;
+transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.ambient-dvd-bounce:hover { filter: brightness(1.18); }
+
+/* Variables Personalizables de la Tienda Pública */
+#view-storefront {
+background-color: var(--store-bg);
+color: var(--store-text-primary);
+font-family: var(--store-font);
+transition: background-color 0.3s ease, color 0.3s ease;
+}
+#view-storefront .store-dynamic-card {
+background-color: var(--store-card-bg);
+color: var(--store-text-primary);
+border-color: rgba(148, 163, 184, 0.16);
+transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+#view-storefront .store-dynamic-card:hover {
+transform: translateY(-4px);
+border-color: rgba(56, 189, 248, 0.38);
+box-shadow: 0 18px 36px -12px rgba(24, 119, 242, 0.28);
+}
+#view-storefront .store-text-primary { color: var(--store-text-primary) !important; }
+#view-storefront .store-text-secondary { color: var(--store-text-secondary) !important; }
+#view-storefront .store-accent-text { color: var(--store-accent) !important; }
+#view-storefront .store-accent-bg { background-color: var(--store-accent) !important; }
+#view-storefront .store-buy-btn {
+background-color: var(--store-btn-bg) !important;
+box-shadow: 0 6px 18px -4px rgba(24, 119, 242, 0.45);
+}
+
+/* Sello Dorado Animado PRO IA */
+@keyframes proGoldShimmer {
+0% { background-position: 0% 50%; }
+50% { background-position: 100% 50%; }
+100% { background-position: 0% 50%; }
+}
+.pro-gold-banner {
+background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(251,191,36,0.34), rgba(217,119,6,0.22), rgba(245,158,11,0.18));
+background-size: 200% 200%;
+animation: proGoldShimmer 5s ease infinite;
+}

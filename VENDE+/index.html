@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VENDE+ — Catálogos Inteligentes, Live Shopping & Finanzas BCV Venezuela</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;700&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;700&family=DM+Sans:wght@400;600;700&family=Outfit:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen flex flex-col cyber-grid-bg selection:bg-blue-500 selection:text-white relative">
+
+    <!-- Orbes Aurora Ambientales -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="futuristic-aurora-orb absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl"></div>
+        <div class="futuristic-aurora-orb absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl" style="animation-delay: -4s;"></div>
+    </div>
+
+    <!-- Barra Superior Modo Vista Link Cliente -->
+    <div id="client-preview-banner" class="hidden sticky top-0 z-50 bg-gradient-to-r from-sky-600 via-blue-600 to-emerald-600 text-white px-4 py-2.5 flex items-center justify-between text-xs font-extrabold shadow-xl">
+        <span>👁️ Estás viendo el enlace público tal como lo ve tu cliente al abrir tu link</span>
+        <button onclick="toggleClientPreviewMode(false)" class="px-3.5 py-1 rounded-full bg-slate-950 text-white font-black hover:bg-slate-900 transition">← Volver al Editor</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR EN 2 FILAS (ESTILO EJECUTIVO FUTURISTA)  -->
+    <!-- ===================================================================== -->
+    <header id="main-navbar" class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+        <!-- FILA 1 -->
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Bloque Izquierdo: Logo Interactivo + Eslogan + Comprar/Vender -->
+            <div class="flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-3 cursor-pointer group select-none" onclick="setActiveView('home-feed')">
+                    <div class="vende-logo-orb w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 via-sky-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-blue-500/35 border border-white/30 shrink-0">
+                        <i data-lucide="zap" class="vende-logo-bolt w-6 h-6 text-white fill-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-black text-xl sm:text-[22px] tracking-tight bg-gradient-to-r from-white via-sky-100 to-emerald-200 bg-clip-text text-transparent group-hover:from-sky-300 group-hover:to-emerald-300 transition-all">VENDE<span class="text-sky-400">+</span></span>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/40 tracking-wider">VENEZUELA</span>
+                        </div>
+                        <p class="vende-slogan-live text-[11px] sm:text-xs text-slate-300 font-medium leading-tight mt-0.5">Catálogos Inteligentes, Live Shopping & Finanzas BCV</p>
+                    </div>
+                </div>
+
+                <!-- Selector Compacto Comprar / Vender -->
+                <div id="role-switcher-pill" class="flex items-center bg-slate-950/95 border border-slate-700/80 rounded-xl p-0.5 text-[11px] font-extrabold shadow-inner">
+                    <button onclick="setUserRole('buyer')" id="btn-role-buyer" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Comprar</button>
+                    <button onclick="setUserRole('seller')" id="btn-role-seller" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black transition shadow">Vender</button>
+                </div>
+            </div>
+
+            <!-- Bloque Derecho Fila 1: Monitor Tasas Venezuela + Plan PRO + Vista Link Cliente -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div onclick="openBcvModal()" id="header-rates-pill" class="cursor-pointer flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-slate-950/90 border border-emerald-500/35 hover:border-emerald-400 hover:scale-[1.02] transition" title="Editar Tasas BCV, Euro y Binance">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span class="text-[11px] font-bold text-slate-400">BCV:</span>
+                        <span id="header-bcv-rate" class="text-xs font-black text-emerald-400 tabular-nums">52,45</span>
+                        <span class="text-[10px] text-slate-500 font-bold">Bs./$</span>
+                    </div>
+                    <span class="hidden sm:inline text-slate-700">|</span>
+                    <div class="hidden sm:flex items-center gap-1">
+                        <span class="text-[10px] font-bold text-sky-300">EUR:</span>
+                        <span id="header-eur-rate" class="text-xs font-black text-sky-400 tabular-nums">56,80</span>
+                    </div>
+                    <span class="hidden md:inline text-slate-700">|</span>
+                    <div class="hidden md:flex items-center gap-1">
+                        <span class="text-[10px] font-bold text-amber-300">USDT:</span>
+                        <span id="header-binance-rate" class="text-xs font-black text-amber-400 tabular-nums">58,20</span>
+                    </div>
+                </div>
+
+                <div id="plan-switcher-box" class="flex items-center bg-slate-950/95 border border-slate-800 rounded-full p-1 text-xs font-bold">
+                    <button onclick="switchMerchantPlan('FREE')" id="btn-plan-free" class="px-3 py-1 rounded-full bg-blue-600 text-white transition whitespace-nowrap">Básico Gratis</button>
+                    <button onclick="switchMerchantPlan('PRO')" id="btn-plan-pro" class="px-3 py-1 rounded-full text-amber-300 hover:text-amber-200 transition whitespace-nowrap">👑 PRO IA $15,99</button>
+                </div>
+
+                <button onclick="toggleClientPreviewMode(true)" id="btn-client-preview" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-slate-700/90 hover:border-sky-400/50 text-slate-100 text-xs font-extrabold transition hover:scale-[1.02]" title="Ver cómo luce tu tienda al compartir el enlace">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span>Vista Link Cliente</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- FILA 2 -->
+        <div class="border-t border-slate-800/75 bg-slate-950/45">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+                <nav id="ecosystem-nav-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button onclick="setActiveView('home-feed')" id="nav-home-feed" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold bg-blue-600 text-white shadow-md shadow-blue-600/30 transition flex items-center gap-1.5 whitespace-nowrap hover:scale-[1.02]">
+                        <i data-lucide="home" class="w-3.5 h-3.5"></i> Inicio
+                    </button>
+                    <button onclick="setActiveView('storefront')" id="nav-storefront" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800/70 transition flex items-center gap-1.5 whitespace-nowrap hover:scale-[1.02]">
+                        <i data-lucide="store" class="w-3.5 h-3.5 text-sky-400"></i> <span id="nav-storefront-label">Mi Tienda Pública</span>
+                    </button>
+                    <button onclick="setActiveView('marketplace')" id="nav-marketplace" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800/70 transition flex items-center gap-1.5 whitespace-nowrap hover:scale-[1.02]">
+                        <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-400"></i> Explorar Tiendas
+                    </button>
+                    <button onclick="setActiveView('buyer')" id="nav-buyer" class="hidden shrink-0 px-3.5 py-2 rounded-full text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800/70 transition flex items-center gap-1.5 whitespace-nowrap hover:scale-[1.02]">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5 text-sky-400"></i> Mi Perfil Comprador
+                    </button>
+                    <button onclick="setActiveView('profile')" id="nav-profile" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800/70 transition flex items-center gap-1.5 whitespace-nowrap hover:scale-[1.02]">
+                        <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-emerald-400"></i> Mi Perfil & Finanzas
+                    </button>
+                    <button onclick="setActiveView('onboarding')" id="nav-onboarding" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold text-purple-300 hover:text-white hover:bg-purple-500/20 border border-purple-500/25 transition flex items-center gap-1.5 whitespace-nowrap hover:scale-[1.02]">
+                        <i data-lucide="rocket" class="w-3.5 h-3.5"></i> <span id="nav-onboarding-label">Nueva Sucursal</span>
+                    </button>
+                </nav>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="toggleNotificationsPanel()" class="relative p-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-slate-700/80 text-slate-200 transition hover:scale-105" title="Notificaciones">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
+                    </button>
+
+                    <button onclick="openBcvModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold transition hover:scale-[1.02]" title="Calculadora BCV, Euro y Binance">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Calculadora BCV</span>
+                    </button>
+
+                    <button onclick="toggleCartDrawer(true)" class="relative flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black transition shadow-lg shadow-emerald-500/25 hover:scale-[1.03]">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        <span>Carrito</span>
+                        <span id="cart-count-badge" class="px-1.5 py-0.5 rounded-full bg-slate-950 text-emerald-400 text-[10px] font-black tabular-nums">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- CONTENEDOR PRINCIPAL DE VISTAS                                        -->
+    <!-- ===================================================================== -->
+    <main class="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-6">
+
+        <!-- 1. VISTA INICIO GLOBAL (FEED SOCIAL INTERACTIVO) -->
+        <section id="view-home-feed" class="space-y-5">
+            <div class="fb-card rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-sky-500/30">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-sky-400">Comunidad Comercial en Vivo</span>
+                    <h1 class="text-xl sm:text-2xl font-black text-white mt-0.5">🏠 Inicio • Novedades y Ofertas de Tiendas</h1>
+                    <p class="text-xs text-slate-300 mt-1">Descubre lanzamientos, promociones y transmisiones en vivo en toda Venezuela.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="setHomeFeedFilter('global')" id="feed-filter-global" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow transition">🌐 Todo Venezuela</button>
+                    <button onclick="setHomeFeedFilter('following')" id="feed-filter-following" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:text-white transition">❤️ Páginas que Sigo</button>
+                    <button onclick="setHomeFeedFilter('offers')" id="feed-filter-offers" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:text-white transition">🛍️ Lanzamientos</button>
+                    <select id="home-feed-city-select" onchange="renderGlobalHomeFeed()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-emerald-300 border border-emerald-500/40">
+                        <option value="ALL">📍 Todas las Ciudades</option>
+                        <option value="Maracay">📍 Maracay</option>
+                        <option value="Caracas">📍 Caracas</option>
+                        <option value="Valencia">📍 Valencia</option>
+                        <option value="Barquisimeto">📍 Barquisimeto</option>
+                    </select>
+                    <button onclick="handleHomeFeedPrimaryAction()" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg">
+                        <span id="home-feed-cta-label">📢 Publicar en mi Feed</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="global-home-feed-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- 2. VISTA TIENDA PÚBLICA / CATÁLOGO -->
+        <section id="view-storefront" class="hidden rounded-3xl overflow-hidden border border-slate-800/80 shadow-2xl space-y-5 pb-8">
+            <div id="store-top-marquee" onclick="openBcvModal()" class="store-marquee-wrapper bg-gradient-to-r from-blue-700 via-sky-600 to-emerald-600 text-white py-2 px-4 text-xs font-extrabold border-b border-white/20">
+                <div class="store-marquee-track" id="store-marquee-track-el">
+                    <span id="store-marquee-text" class="store-marquee-text-inner tracking-wide">🚚 Delivery GRATIS en compras mayores a $25 • Pagos por Pago Móvil BCV, Zelle, Euro y Binance USDT • Atención IA 24/7</span>
+                </div>
+            </div>
+
+            <div id="store-pro-verified-banner" class="hidden pro-gold-banner border-b border-amber-400/50 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px]">👑 PRO IA</span>
+                    <span class="font-black text-amber-200 tracking-wide">TIENDA ALIADA DE CONFIANZA VERIFICADA • Atención Automatizada IA 24/7 & Garantía Directa</span>
+                </div>
+                <span class="text-[10px] font-extrabold text-amber-300 uppercase tracking-wider">Sello Dorado VENDE+</span>
+            </div>
+
+            <div id="store-flash-offer-banner" class="hidden mx-4 sm:mx-6 mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-rose-600/25 to-amber-500/20 border border-amber-400/60 flex flex-wrap items-center justify-between gap-3 text-xs shadow-lg">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 font-black text-[10px] animate-bounce">⚡ OFERTA FLASH</span>
+                    <div>
+                        <b id="flash-offer-title" class="text-white block sm:inline">Oferta Relámpago por Tiempo Limitado</b>
+                        <span id="flash-offer-stock" class="text-amber-300 font-bold sm:ml-2">• Solo 5 unidades disponibles</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-xl bg-slate-950 border border-amber-400/50 text-amber-300 font-black tabular-nums" id="flash-offer-countdown">01:59:59</span>
+                    <button onclick="claimFlashOffer()" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition">¡Aprovechar Ahora!</button>
+                </div>
+            </div>
+
+            <div class="px-4 sm:px-6">
+                <div class="rounded-2xl bg-gradient-to-r from-rose-950/90 via-rose-900/60 to-slate-900 border border-rose-500/40 p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-black animate-pulse flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white"></span> EN VIVO AHORA
+                        </span>
+                        <span class="text-xs font-bold text-rose-100">Transmisión Live Shopping y ofertas relámpago con tasa sincronizada</span>
+                    </div>
+                    <button onclick="toggleLiveShoppingPanel()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-extrabold transition shrink-0">Abrir Live ▾</button>
+                </div>
+                <div id="live-shopping-expanded" class="hidden mt-2 p-4 rounded-2xl bg-slate-950/95 border border-rose-500/30 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div class="md:col-span-2 rounded-2xl bg-gradient-to-br from-slate-900 to-rose-950/40 border border-slate-800 p-4 flex flex-col justify-between min-h-[160px]">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-black text-[10px]">LIVE STREAM HD • 148 viendo</span>
+                            <span class="text-slate-400">Mostrando catálogo en tiempo real</span>
+                        </div>
+                        <div class="my-4 text-center">
+                            <p class="text-sm font-black text-white">🎥 Demostración en Vivo de Productos Destacados</p>
+                            <p class="text-slate-400 mt-1">Pide tu producto en el chat o agrégalo directo al carrito con precio congelado.</p>
+                        </div>
+                        <div class="bg-slate-800/70 p-2 rounded-xl"><span class="font-bold text-emerald-400">Tienda:</span> ¡Sí! Tasa oficial al instante y envío gratis en compras seleccionadas 🚚</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 flex flex-col justify-between">
+                        <p class="font-black text-white mb-2">💬 Chat en Vivo</p>
+                        <div id="live-chat-messages" class="space-y-1.5 text-[11px] text-slate-300 mb-3 max-h-28 overflow-y-auto">
+                            <p><b class="text-sky-400">@maria_ve:</b> ¿Tienen disponibilidad inmediata?</p>
+                            <p><b class="text-emerald-400">Asistente:</b> ¡Sí! Entrega hoy mismo.</p>
+                        </div>
+                        <button onclick="addFeaturedLiveProduct()" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">🛒 Comprar Oferta Live</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 sm:px-6">
+                <div class="relative rounded-3xl overflow-hidden border border-slate-700/70 shadow-2xl">
+                    <div id="store-cover-stage" class="relative h-56 sm:h-68 w-full bg-slate-900 overflow-hidden">
+                        <img id="store-cover-img" src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1400&q=80" alt="Portada" class="w-full h-full object-cover opacity-75">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent"></div>
+                        <div class="cover-laser-line"></div>
+                        <div id="store-ambient-animation" class="absolute inset-0 overflow-hidden pointer-events-none z-20"></div>
+
+                        <div class="absolute top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2">
+                            <button id="btn-store-explore-more" onclick="setActiveView('marketplace')" class="hidden px-3 py-1.5 rounded-xl bg-slate-950/80 backdrop-blur-md border border-slate-700 text-xs font-bold text-slate-200 hover:text-white">← Explorar más tiendas</button>
+                            <div class="ml-auto px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-emerald-500/40 text-[11px] font-black text-emerald-300 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                                <span>TASA ACTIVA: <span id="hud-bcv-val">52,45</span> Bs. • IA 24/7 ONLINE</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 sm:p-6 -mt-12 relative z-30 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+                            <img id="store-logo-img" src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=300&q=80" alt="Logo" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-4 border-slate-950 shadow-xl bg-slate-900">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 id="store-title-heading" class="text-xl sm:text-2xl font-black store-text-primary">Librería El Lector VE</h2>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-sky-300 border border-sky-400/40 text-[11px] font-extrabold">✓ Verificada</span>
+                                    <span id="store-cashea-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-extrabold">⚡ Acepta Cashea</span>
+                                    <button id="store-booking-badge" onclick="openBookingModal()" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-extrabold hover:bg-emerald-500/30 transition">📅 Agendar Cita</button>
+                                    <span id="store-pro-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/60 text-[11px] font-black">👑 PRO IA</span>
+                                    <button id="store-affiliate-badge" onclick="showToast('💸 Programa Vende y Gana 5%: Comparte este catálogo y gana comisión por cada venta referida')" class="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/40 text-[11px] font-extrabold hover:bg-purple-500/30 transition">💸 Vende y Gana 5%</button>
+                                </div>
+                                <p id="store-bio-text" class="text-xs sm:text-sm store-text-secondary mt-1 max-w-2xl">Libros físicos y digitales, desarrollo personal y textos universitarios con envíos a toda Venezuela.</p>
+                                <div class="flex flex-wrap items-center gap-3 mt-2 text-xs store-text-secondary font-semibold">
+                                    <span>⭐ <b class="store-text-primary">4.9</b> (142 reseñas)</span>
+                                    <span>👥 <b id="store-followers-count" class="store-text-primary">1.840</b> seguidores</span>
+                                    <span>📍 <span id="store-location-text">Av. Las Delicias, Maracay, Aragua</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="toggleFollowCurrentStore()" id="btn-follow-store" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black transition shadow-lg">Siguiendo ✓</button>
+                            <button onclick="contactStoreWhatsApp()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition shadow-lg">WhatsApp Directo</button>
+                            <button onclick="openShareModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition">🔗 Compartir</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 sm:px-6 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+                <div class="relative flex-1">
+                    <input type="text" id="store-search-input" oninput="renderStorefront()" placeholder="🔍 Buscar producto en este catálogo..." class="w-full px-4 py-2.5 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm text-white placeholder-slate-400 focus:border-sky-400 outline-none">
+                </div>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button onclick="switchStoreTab('catalog')" id="stab-catalog" class="shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-black bg-blue-600 text-white">🛍️ Catálogo</button>
+                    <button onclick="switchStoreTab('top')" id="stab-top" class="shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">🏆 Top Destacados</button>
+                    <button onclick="switchStoreTab('pricelist')" id="stab-pricelist" class="shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">📋 Lista Precios BCV</button>
+                    <button onclick="switchStoreTab('feed')" id="stab-feed" class="shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">📰 Muro de Tienda</button>
+                    <button onclick="switchStoreTab('reviews')" id="stab-reviews" class="shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">⭐ Reseñas & Ubicación</button>
+                </div>
+            </div>
+
+            <div id="store-panel-catalog" class="px-4 sm:px-6">
+                <div id="store-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+            </div>
+
+            <div id="store-panel-top" class="hidden px-4 sm:px-6 space-y-4">
+                <div class="store-dynamic-card rounded-3xl p-4 border">
+                    <h3 class="text-sm font-black store-text-primary">🏆 Ranking de Productos Más Vendidos & Recomendados</h3>
+                    <p class="text-xs store-text-secondary mt-0.5">Selección verificada por volumen de pedidos en Venezuela.</p>
+                </div>
+                <div id="store-top-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <div id="store-panel-pricelist" class="hidden px-4 sm:px-6">
+                <div class="store-dynamic-card rounded-3xl p-5 border overflow-x-auto space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-black store-text-primary">📋 Lista Oficial de Precios Sincronizados</h3>
+                            <p class="text-xs store-text-secondary">Valores calculados automáticamente con la tasa activa del día.</p>
+                        </div>
+                        <button onclick="copyPriceListText()" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">📋 Copiar Lista para WhatsApp</button>
+                    </div>
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-800 store-text-secondary">
+                                <th class="py-2.5 px-2">Producto</th>
+                                <th class="py-2.5 px-2">Etiqueta</th>
+                                <th class="py-2.5 px-2">Divisa ($)</th>
+                                <th class="py-2.5 px-2">Bolívares</th>
+                                <th class="py-2.5 px-2 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="store-pricelist-tbody" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="store-panel-feed" class="hidden px-4 sm:px-6">
+                <div id="store-public-feed-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div id="store-panel-reviews" class="hidden px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="store-dynamic-card rounded-3xl p-5 border space-y-3">
+                    <h3 class="text-sm font-black store-text-primary">⭐ Opiniones de Compradores Verificados</h3>
+                    <div id="store-reviews-list" class="space-y-2.5"></div>
+                </div>
+                <div class="store-dynamic-card rounded-3xl p-5 border space-y-3">
+                    <h3 class="text-sm font-black store-text-primary">📍 Ubicación & Horario de Atención</h3>
+                    <p id="store-location-card-text" class="store-text-secondary font-semibold">Av. Las Delicias, Maracay, Aragua</p>
+                    <p class="store-text-secondary">Lunes a Sábado: 8:30 AM – 6:30 PM • Envíos Nacionales MRW, Zoom y Tealca.</p>
+                </div>
+            </div>
+
+            <div id="store-bottom-vendeplus-bar" class="mx-4 sm:mx-6 mt-4 p-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                <span>⚡ Catálogo impulsado por <b class="text-white">VENDE+ Venezuela</b></span>
+                <button onclick="setActiveView('onboarding')" class="text-sky-400 font-bold hover:underline">Crea tu tienda gratis →</button>
+            </div>
+        </section>
+
+        <!-- 3. VISTA EXPLORAR TIENDAS -->
+        <section id="view-marketplace" class="hidden space-y-5">
+            <div class="fb-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-amber-500/30">
+                <div>
+                    <span class="text-[10px] font-black uppercase text-amber-400">Directorio Comercial Verificado</span>
+                    <h2 class="text-xl font-black text-white">🧭 Explorar Tiendas en Venezuela</h2>
+                </div>
+                <input type="text" id="marketplace-search" oninput="renderMarketplace()" placeholder="🔍 Buscar tienda o ciudad (Maracay, Caracas, Valencia)..." class="sm:w-80 px-4 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-white">
+            </div>
+            <div id="marketplace-stores-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- 4. VISTA PERFIL COMPRADOR -->
+        <section id="view-buyer" class="hidden space-y-5">
+            <div class="fb-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-sky-500/30">
+                <div>
+                    <span class="text-[10px] font-black uppercase text-sky-400">Cuenta Comprador VENDE+</span>
+                    <h2 id="buyer-alias-display" class="text-xl font-black text-white">Comprador Invitado VE</h2>
+                    <p class="text-xs text-slate-400">📍 Ciudad: <span id="buyer-city-display" class="text-emerald-400 font-bold">Maracay</span></p>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs">
+                    <input type="text" id="buyer-alias-input" placeholder="Tu Nombre / Alias..." class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    <input type="text" id="buyer-city-input" placeholder="Tu Ciudad..." class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    <button onclick="saveBuyerProfile()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-black">Guardar</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+                <div class="fb-card rounded-3xl p-4 space-y-2.5">
+                    <h3 class="font-black text-white text-sm">❤️ Productos Favoritos</h3>
+                    <div id="buyer-wishlist-list" class="space-y-2"></div>
+                </div>
+                <div class="fb-card rounded-3xl p-4 space-y-2.5">
+                    <h3 class="font-black text-white text-sm">🏪 Tiendas que Sigo</h3>
+                    <div id="buyer-followed-list" class="space-y-2"></div>
+                </div>
+                <div class="fb-card rounded-3xl p-4 space-y-2.5">
+                    <h3 class="font-black text-white text-sm">📦 Mis Pedidos & PIN de Entrega</h3>
+                    <div id="buyer-orders-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. VISTA PANEL ADMINISTRADOR & FINANZAS DEL VENDEDOR -->
+        <section id="view-profile" class="hidden space-y-5">
+            <div class="fb-card rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-emerald-500/30">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-black uppercase text-emerald-400">Centro de Control del Comerciante</span>
+                        <span id="admin-plan-tag" class="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-black">Plan Básico (Máx. 1 Tienda)</span>
+                    </div>
+                    <h2 class="text-xl font-black text-white mt-0.5">📊 Panel Administrador, Finanzas & Diseño</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="admin-store-switcher" onchange="switchOwnedStore(this.value)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-extrabold text-emerald-300"></select>
+                    <button onclick="switchAdminSubTab('finances')" id="atab-finances" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950">💰 Caja & Finanzas</button>
+                    <button onclick="switchAdminSubTab('design')" id="atab-design" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">🎨 Diseño & Marca</button>
+                    <button onclick="switchAdminSubTab('products')" id="atab-products" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">📦 Productos</button>
+                    <button onclick="switchAdminSubTab('feed')" id="atab-feed" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">📰 Feed de Página</button>
+                    <button onclick="switchAdminSubTab('pro')" id="atab-pro" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">👑 Suite PRO IA</button>
+                </div>
+            </div>
+
+            <!-- Sub-panel A: Finanzas Multimonedero -->
+            <div id="admin-panel-finances" class="fb-card rounded-3xl p-5 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30">
+                        <span class="text-[11px] text-slate-400 font-bold">Balance Neto Caja (USD)</span>
+                        <p id="fin-total-usd" class="text-2xl font-black text-emerald-400 tabular-nums mt-1">$46,97</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-sky-500/30">
+                        <span class="text-[11px] text-slate-400 font-bold">Equivalente Total en Bolívares</span>
+                        <p id="fin-total-bs" class="text-2xl font-black text-sky-400 tabular-nums mt-1">Bs. 2.463,58</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-rose-500/30">
+                        <span class="text-[11px] text-slate-400 font-bold">Egresos / Reposición (USD)</span>
+                        <p id="fin-expenses-usd" class="text-2xl font-black text-rose-400 tabular-nums mt-1">$12,00</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-amber-500/30">
+                        <span class="text-[11px] text-slate-400 font-bold">Tasa Activa de Arqueo</span>
+                        <p id="fin-active-rate" class="text-2xl font-black text-amber-400 tabular-nums mt-1">52,45 Bs.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                    <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
+                        <span class="text-slate-400 font-bold block">🇻🇪 Pago Móvil / Punto Bs.</span>
+                        <b id="wallet-pm-total" class="text-sm font-black text-sky-400 tabular-nums">$12,99</b>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
+                        <span class="text-slate-400 font-bold block">🇺🇸 Zelle / Transferencia USD</span>
+                        <b id="wallet-zelle-total" class="text-sm font-black text-emerald-400 tabular-nums">$33,98</b>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
+                        <span class="text-slate-400 font-bold block">🟡 Binance Pay / USDT</span>
+                        <b id="wallet-binance-total" class="text-sm font-black text-amber-400 tabular-nums">$0,00</b>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
+                        <span class="text-slate-400 font-bold block">💵 Efectivo Divisas ($ / €)</span>
+                        <b id="wallet-cash-total" class="text-sm font-black text-purple-300 tabular-nums">$0,00</b>
+                    </div>
+                </div>
+
+                <form onsubmit="addFinanceRecord(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+                    <select id="fin-type-input" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-extrabold text-emerald-300">
+                        <option value="INCOME">➕ Ingreso / Venta</option>
+                        <option value="EXPENSE">➖ Egreso / Gasto</option>
+                    </select>
+                    <input type="text" id="fin-desc-input" required placeholder="Concepto (Ej. Venta o Compra mercancía)..." class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white">
+                    <select id="fin-wallet-input" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200">
+                        <option value="Pago Móvil Bs.">🇻🇪 Pago Móvil / Punto Bs.</option>
+                        <option value="Zelle USD">🇺🇸 Zelle / Transferencia USD</option>
+                        <option value="Binance USDT">🟡 Binance Pay / USDT</option>
+                        <option value="Efectivo Divisas">💵 Efectivo Divisas ($ / €)</option>
+                    </select>
+                    <input type="number" step="0.01" id="fin-amount-input" required placeholder="Monto USD ($)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">Registrar</button>
+                </form>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black text-slate-300">Historial de Movimientos de Caja</span>
+                    <button onclick="generateDailyCashClosing()" class="px-3.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-sky-300 hover:text-white border border-blue-500/40 text-xs font-extrabold transition">🧾 Generar Arqueo / Cierre del Día</button>
+                </div>
+                <div id="finance-entries-list" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Sub-panel B: Diseño, Identidad, Banners, Insignias, Colores y Tipografías -->
+            <div id="admin-panel-design" class="hidden fb-card rounded-3xl p-5 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base font-black text-white">🎨 Estudio Completo de Identidad, Banners, Insignias, Colores & Tipografía</h3>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="applyColorThemePreset('fintech')" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-sky-500/40 text-xs font-bold text-sky-300">Oscuro Fintech</button>
+                        <button onclick="applyColorThemePreset('executive')" class="px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold">Blanco Ejecutivo</button>
+                        <button onclick="applyColorThemePreset('gold')" class="px-3 py-1.5 rounded-xl bg-amber-950 border border-amber-400/50 text-xs font-bold text-amber-300">Lujo Dorado</button>
+                        <button onclick="applyColorThemePreset('neon')" class="px-3 py-1.5 rounded-xl bg-purple-950 border border-fuchsia-400/50 text-xs font-bold text-fuchsia-300">Neón Urbano</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+                    <div>
+                        <label class="block text-slate-400 font-bold mb-1">Nombre de tu Página</label>
+                        <input type="text" id="edit-store-name" oninput="updateStoreIdentity()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-bold mb-1">Ubicación / Dirección</label>
+                        <input type="text" id="edit-store-location" oninput="updateStoreIdentity()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-bold mb-1">Biografía Comercial</label>
+                        <input type="text" id="edit-store-bio" oninput="updateStoreIdentity()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-bold mb-1">Subir Logo desde Equipo</label>
+                        <input type="file" accept="image/*" onchange="handleLocalImageUpload(event, 'logo')" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-bold mb-1">Subir Portada desde Equipo</label>
+                        <input type="file" accept="image/*" onchange="handleLocalImageUpload(event, 'cover')" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-bold mb-1">Portadas Preestablecidas HD</label>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="applyPresetCover('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1400&q=80')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white font-bold">📚 Librería</button>
+                            <button type="button" onclick="applyPresetCover('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=80')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-sky-300 font-bold">⚡ Tech</button>
+                            <button type="button" onclick="applyPresetCover('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 font-bold">👟 Moda</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <span class="font-black text-slate-200">🏅 Insignias Activas en tu Perfil Público:</span>
+                    <div class="flex flex-wrap gap-3">
+                        <label class="flex items-center gap-1.5 cursor-pointer text-amber-300 font-bold">
+                            <input type="checkbox" id="toggle-badge-cashea" checked onchange="toggleStoreBadges()"> ⚡ Acepta Cashea
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-emerald-300 font-bold">
+                            <input type="checkbox" id="toggle-badge-booking" checked onchange="toggleStoreBadges()"> 📅 Agendar Citas
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-purple-300 font-bold">
+                            <input type="checkbox" id="toggle-badge-affiliate" checked onchange="toggleStoreBadges()"> 💸 Vende y Gana 5%
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="block text-slate-400 mb-1 font-bold">Fondo Página</label>
+                        <input type="color" id="color-store-bg" value="#060913" oninput="updateCustomStoreColors()" class="w-full h-8 rounded cursor-pointer">
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="block text-slate-400 mb-1 font-bold">Fondo Tarjetas</label>
+                        <input type="color" id="color-store-card" value="#0D1323" oninput="updateCustomStoreColors()" class="w-full h-8 rounded cursor-pointer">
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="block text-slate-400 mb-1 font-bold">Color Acento</label>
+                        <input type="color" id="color-store-accent" value="#1877F2" oninput="updateCustomStoreColors()" class="w-full h-8 rounded cursor-pointer">
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="block text-slate-400 mb-1 font-bold">Texto Principal</label>
+                        <input type="color" id="color-store-text" value="#F8FAFC" oninput="updateCustomStoreColors()" class="w-full h-8 rounded cursor-pointer">
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="block text-slate-400 mb-1 font-bold">Texto Secundario</label>
+                        <input type="color" id="color-store-subtext" value="#94A3B8" oninput="updateCustomStoreColors()" class="w-full h-8 rounded cursor-pointer">
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="block text-slate-400 mb-1 font-bold">Botones Compra</label>
+                        <input type="color" id="color-store-btn" value="#1877F2" oninput="updateCustomStoreColors()" class="w-full h-8 rounded cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <label class="block text-slate-300 font-bold mb-1">Tipografía del Catálogo (10 Fuentes)</label>
+                        <select id="store-font-selector" onchange="updateStoreTypography(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold">
+                            <option value="'Inter', sans-serif">Inter (Moderno Fintech)</option>
+                            <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans</option>
+                            <option value="'Space Grotesk', sans-serif">Space Grotesk (Futurista)</option>
+                            <option value="'Poppins', sans-serif">Poppins (Comercial)</option>
+                            <option value="'Montserrat', sans-serif">Montserrat (Geométrico)</option>
+                            <option value="'Playfair Display', serif">Playfair Display (Editorial Lujo)</option>
+                            <option value="'Oswald', sans-serif">Oswald (Impacto Urbano)</option>
+                            <option value="'DM Sans', sans-serif">DM Sans (Minimalista)</option>
+                            <option value="'Outfit', sans-serif">Outfit (Clean App)</option>
+                            <option value="'JetBrains Mono', monospace">JetBrains Mono (Técnico / Cyber)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Efecto Portada</label>
+                            <select id="store-ambient-select" onchange="updateStoreAmbientConfig()" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold">
+                                <option value="snow">❄️ Nieve</option>
+                                <option value="hearts">❤️ Corazones</option>
+                                <option value="tech">⚡ Destellos</option>
+                                <option value="none">Sin Partículas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Movimiento Texto</label>
+                            <select id="store-ambient-motion" onchange="updateStoreAmbientConfig()" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sky-300 font-bold">
+                                <option value="bounce">🎱 Rebote Bordes</option>
+                                <option value="corners">📐 Esquina a Esquina</option>
+                                <option value="sweep">↔️ Lado a Lado</option>
+                                <option value="float">✨ Flotante</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Texto Flotante</label>
+                            <input type="text" id="store-ambient-text" value="⚡ Envío Gratis Hoy" oninput="updateStoreAmbientConfig()" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-panel C: Productos -->
+            <div id="admin-panel-products" class="hidden fb-card rounded-3xl p-5 space-y-4">
+                <h3 class="text-base font-black text-white">📦 Gestionar Productos de la Tienda</h3>
+                <form onsubmit="handleAddNewProduct(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+                    <input type="text" id="new-prod-name" required placeholder="Nombre del producto..." class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    <input type="number" step="0.01" id="new-prod-price" required placeholder="Precio USD ($)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    <input type="text" id="new-prod-badge" placeholder="Etiqueta (Ej. Top)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black">+ Agregar</button>
+                    <input type="url" id="new-prod-img" placeholder="URL de imagen (opcional)..." class="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                </form>
+                <div id="admin-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+            </div>
+
+            <!-- Sub-panel D: Feed de la Página -->
+            <div id="admin-panel-feed" class="hidden fb-card rounded-3xl p-5 space-y-4">
+                <h3 class="text-base font-black text-white">📰 Publicar en el Muro de tu Tienda & Inicio Global</h3>
+                <form onsubmit="handleCreateStorePost(event)" class="space-y-2 text-xs">
+                    <textarea id="new-post-content" rows="2" required placeholder="Escribe un anuncio, llegada de mercancía o promoción..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"></textarea>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="new-post-img" placeholder="URL de foto para la publicación (opcional)..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">📢 Publicar Ahora</button>
+                    </div>
+                </form>
+                <div id="admin-store-posts-list" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Sub-panel E: SUITE PRO IA COMPLETA -->
+            <div id="admin-panel-pro" class="hidden space-y-4">
+                <div class="fb-card rounded-3xl p-5 border border-amber-400/50 pro-gold-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-amber-300 tracking-wider">Ecosistema Inteligencia Artificial & Crecimiento</span>
+                        <h3 class="text-lg sm:text-xl font-black text-white">👑 Suite Profesional VENDE+ PRO IA ($15,99/mes)</h3>
+                        <p class="text-xs text-slate-200 mt-0.5">Herramientas inteligentes para automatizar catálogo, promoción, precios, difusión y ventas en Venezuela.</p>
+                    </div>
+                    <button onclick="switchMerchantPlan('PRO')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black shadow-lg shrink-0">Activar Plan PRO IA</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                    <!-- Módulo 01 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-purple-500/30">
+                        <span class="text-[10px] font-black uppercase text-purple-400">Módulo 01 • Visión Artificial</span>
+                        <h4 class="font-black text-white text-sm">📸 Estudio de Foto Producto IA</h4>
+                        <select id="ai-photo-scene" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                            <option>✨ Estudio Minimalista Blanco</option>
+                            <option>🌆 Escena Cyber Neón Comercial</option>
+                            <option>🌿 Luz Natural & Fondo Ejecutivo</option>
+                        </select>
+                        <button onclick="runAiPhotoStudio()" class="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black">🪄 Mejorar Foto de Catálogo</button>
+                        <p id="ai-photo-result" class="text-[11px] text-emerald-300 hidden">✅ Iluminación HD y recorte de estudio aplicados.</p>
+                    </div>
+
+                    <!-- Módulo 02 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-pink-500/30">
+                        <span class="text-[10px] font-black uppercase text-pink-400">Módulo 02 • Marketing Automático</span>
+                        <h4 class="font-black text-white text-sm">✍️ Redactor Copy Instagram & WhatsApp</h4>
+                        <button onclick="generateAiSalesCopy()" class="w-full py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-black">✨ Generar Copy con Tasa del Día</button>
+                        <textarea id="ai-copy-output" rows="2" readonly placeholder="Aquí aparecerá tu texto listo para publicar..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"></textarea>
+                    </div>
+
+                    <!-- Módulo 03 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-cyan-500/30">
+                        <span class="text-[10px] font-black uppercase text-cyan-400">Módulo 03 • Copiloto de Inventario</span>
+                        <h4 class="font-black text-white text-sm">🤖 Comandos Rápidos IA</h4>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="ai-copilot-cmd" placeholder="Ej. Sube 5% los precios..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                            <button onclick="executeAiCopilotCommand()" class="px-3 py-2 rounded-xl bg-blue-600 text-white font-black">Ejecutar</button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Prueba: "Sube 5% los precios" o "Baja 10% los precios"</p>
+                    </div>
+
+                    <!-- Módulo 04 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-sky-500/30">
+                        <span class="text-[10px] font-black uppercase text-sky-400">Módulo 04 • Cinta Superior Catálogo</span>
+                        <h4 class="font-black text-white text-sm">📢 Banner Superior Futurista</h4>
+                        <input type="text" id="pro-marquee-input" value="🚚 Delivery GRATIS en compras mayores a $25 • Pagos por Pago Móvil BCV, Zelle, Euro y Binance USDT • Atención IA 24/7" oninput="updateMarqueeFromPro(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="pro-marquee-motion" onchange="updateMarqueeMotionStyle(this.value)" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sky-300 font-bold">
+                                <option value="slide">Deslizamiento Continuo</option>
+                                <option value="pulse">Pulso Neón + Láser</option>
+                                <option value="wave">Onda Cyber Flotante</option>
+                                <option value="static">Fijo con Destello Láser</option>
+                            </select>
+                            <select id="pro-marquee-theme" onchange="updateMarqueeColorTheme(this.value)" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-bold">
+                                <option value="cyber">Azul Cyber / Esmeralda</option>
+                                <option value="gold">Dorado VIP</option>
+                                <option value="rose">Oferta Relámpago</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Módulo 05 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-amber-500/30">
+                        <span class="text-[10px] font-black uppercase text-amber-400">Módulo 05 • Promociones & Cupones</span>
+                        <h4 class="font-black text-white text-sm">🎟️ Cupones Activos en Tienda</h4>
+                        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                            <div><b class="text-emerald-400">BIENVENIDO10</b><span class="block text-[10px] text-slate-400">10% de descuento en carrito</span></div>
+                            <button onclick="copyCouponCode('BIENVENIDO10')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold">Copiar</button>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                            <div><b class="text-sky-400">ENVIOGRATIS</b><span class="block text-[10px] text-slate-400">Delivery $0 en pedidos web</span></div>
+                            <button onclick="copyCouponCode('ENVIOGRATIS')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold">Copiar</button>
+                        </div>
+                    </div>
+
+                    <!-- Módulo 06 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-emerald-500/30">
+                        <span class="text-[10px] font-black uppercase text-emerald-400">Módulo 06 • Carga Masiva</span>
+                        <h4 class="font-black text-white text-sm">📥 Importador Express PDF / Excel</h4>
+                        <p class="text-[11px] text-slate-300">Convierte listas de proveedores en productos con precio BCV, Euro y USDT al instante.</p>
+                        <button onclick="importExpressBatchDemo()" class="w-full py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">⚡ Importar Lote de Productos</button>
+                    </div>
+
+                    <!-- Módulo 07 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-blue-500/30">
+                        <span class="text-[10px] font-black uppercase text-blue-400">Módulo 07 • Inteligencia Comercial</span>
+                        <h4 class="font-black text-white text-sm">📊 Analítica & Conversión WhatsApp</h4>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                                <span class="text-[10px] text-slate-400">Visitas Catálogo</span>
+                                <b class="block text-base text-white tabular-nums">1.284</b>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                                <span class="text-[10px] text-slate-400">Cierres WhatsApp</span>
+                                <b class="block text-base text-emerald-400 tabular-nums">14.8%</b>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Módulo 08 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-rose-500/30">
+                        <span class="text-[10px] font-black uppercase text-rose-400">Módulo 08 • Fidelización CRM</span>
+                        <h4 class="font-black text-white text-sm">💬 Recuperación de Carritos & VIP</h4>
+                        <p class="text-[11px] text-slate-300">3 clientes dejaron productos en carrito hoy. Envía recordatorio automático con tasa congelada.</p>
+                        <button onclick="showToast('📲 Recordatorios VIP enviados por WhatsApp')" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">🚀 Enviar Seguimiento VIP</button>
+                    </div>
+
+                    <!-- Módulo 09 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-indigo-500/30">
+                        <span class="text-[10px] font-black uppercase text-indigo-400">Módulo 09 • Punto de Venta Físico</span>
+                        <h4 class="font-black text-white text-sm">📲 Generador QR & Habladores BCV</h4>
+                        <p class="text-[11px] text-slate-300">Imprime códigos QR para mostrador o bolsas con acceso directo a tu catálogo digital.</p>
+                        <button onclick="openShareModal()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black">🖨️ Generar QR de Tienda</button>
+                    </div>
+
+                    <!-- Módulo 10 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-teal-500/30">
+                        <span class="text-[10px] font-black uppercase text-teal-400">Módulo 10 • Finanzas Avanzadas</span>
+                        <h4 class="font-black text-white text-sm">🧮 Simulador de Margen & Reposición</h4>
+                        <div class="flex gap-1.5">
+                            <input type="number" id="pro-cost-input" placeholder="Costo $" class="w-1/2 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                            <input type="number" id="pro-margin-input" value="35" placeholder="% Gan." class="w-1/2 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                        </div>
+                        <button onclick="calculateWholesaleMargin()" class="w-full py-2 rounded-xl bg-teal-500 text-slate-950 font-black">Calcular PVP Óptimo</button>
+                    </div>
+
+                    <!-- Módulo 11 -->
+                    <div class="fb-card rounded-3xl p-4 space-y-2.5 border border-fuchsia-500/30">
+                        <span class="text-[10px] font-black uppercase text-fuchsia-400">Módulo 11 • Fuerza de Ventas</span>
+                        <h4 class="font-black text-white text-sm">🤝 Red de Vendedores Afiliados</h4>
+                        <p class="text-[11px] text-slate-300">12 revendedores activos promocionando tu catálogo con comisión automática del 5%.</p>
+                        <button onclick="generateAffiliatePromoLink()" class="w-full py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black">🔗 Copiar Link Afiliado</button>
+                    </div>
+
+                    <!-- Módulo 12 -->
+                    <div data-pro-cat="automation" class="fb-card rounded-3xl p-4 space-y-2.5 border border-emerald-400/50 bg-gradient-to-b from-emerald-950/30 to-slate-950/95">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-black uppercase text-emerald-400">Módulo 12 • Bot Oficial WhatsApp</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black"><span id="wa-quota-count">1</span> / 1.000 msgs</span>
+                        </div>
+                        <h4 class="font-black text-white text-sm">📲 Bot WhatsApp Respuestas Automáticas IA</h4>
+                        <p class="text-[11px] text-slate-300">Responde precios en USD/Bs., stock y datos de cobro automáticamente 24/7 en tu WhatsApp.</p>
+                        <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                            <div id="wa-quota-bar" class="h-full bg-emerald-400 transition-all" style="width: 1%;"></div>
+                        </div>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            <input type="text" id="pro-m5-pm" value="0414-0000000 • V-12345678 • Banesco (0134)" placeholder="Datos Pago Móvil..." class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-white">
+                            <input type="text" id="pro-m5-zelle" value="pagos@mitienda.ve • Titular Oficial" placeholder="Cuenta Zelle / Binance..." class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-white">
+                        </div>
+                        <div id="pro-m5-preview" class="p-2 rounded-xl bg-slate-950 border border-emerald-500/25 text-[10px] text-emerald-200 whitespace-pre-line">🤖 Listo para responder precios, stock y datos de pago automáticamente en WhatsApp.</div>
+                        <div class="flex gap-1.5">
+                            <button onclick="simulateWhatsAppCloudReply()" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black">⚡ Probar Respuesta Bot</button>
+                            <button onclick="copyWhatsAppWebhook()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold" title="Copiar Webhook Cloud API">🔗 Webhook</button>
+                        </div>
+                    </div>
+
+                    <!-- Módulo 15 -->
+                    <div data-pro-cat="sales" class="fb-card rounded-3xl p-5 space-y-3 border border-amber-500/50">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-black uppercase text-amber-400">Módulo 15 • Visibilidad Máxima</span>
+                            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">Top Feed Inicio</span>
+                        </div>
+                        <h4 class="font-black text-white text-sm">🚀 Impulso Destacado en Inicio Global (Top Venezuela)</h4>
+                        <p class="text-slate-300">Fija tu publicación y oferta principal en el primer lugar del muro <b>🏠 Inicio</b> para todos los compradores de tu ciudad.</p>
+                        <button onclick="boostStoreToTopHomeFeed()" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-black">🔥 Destacar mi Tienda en Inicio Ahora</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. VISTA CREAR TIENDA / NUEVA SUCURSAL -->
+        <section id="view-onboarding" class="hidden max-w-xl mx-auto">
+            <div class="fb-card rounded-3xl p-6 space-y-4 border border-purple-500/30">
+                <div>
+                    <span class="text-[10px] font-black uppercase text-purple-400">Expansión Comercial</span>
+                    <h2 class="text-xl font-black text-white mt-0.5">🚀 Crear Nueva Tienda / Sucursal</h2>
+                    <p id="onboarding-limit-note" class="text-xs text-slate-400 mt-1">Plan Básico Gratis: máximo 1 tienda activa. Plan PRO IA: hasta 3 tiendas.</p>
+                </div>
+                <form onsubmit="handleCreateNewStore(event)" class="space-y-3 text-xs">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Nombre Comercial de la Tienda</label>
+                        <input type="text" id="onb-store-name" required placeholder="Ej. TechZone Caracas" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Ciudad / Ubicación</label>
+                        <input type="text" id="onb-store-city" required placeholder="Ej. Caracas, Chacao" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Descripción Corta</label>
+                        <input type="text" id="onb-store-bio" required placeholder="Ej. Accesorios, smartphones y envíos nacionales" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black shadow-lg">Crear Tienda Ahora</button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL CALCULADORA MULTI-TASA VENEZUELA (BCV • EURO • BINANCE)         -->
+    <!-- ===================================================================== -->
+    <div id="bcv-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeBcvModal()" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-lg fb-card rounded-3xl p-6 space-y-4 border border-emerald-500/40">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase text-emerald-400">Monitor Cambiario Editable</span>
+                    <h3 class="text-lg font-black text-white">💱 Tasas Venezuela & Calculadora</h3>
+                </div>
+                <button onclick="closeBcvModal()" class="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white">✕</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 text-xs">
+                <div class="p-3 rounded-2xl bg-slate-950 border border-emerald-500/40">
+                    <label class="block text-[10px] font-bold text-emerald-300 mb-1">🇺🇸 Dólar BCV (Bs.)</label>
+                    <input type="number" step="0.01" id="modal-bcv-rate" value="52.45" oninput="updateVenezuelaRates('bcv', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 font-black text-white tabular-nums">
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-950 border border-sky-500/40">
+                    <label class="block text-[10px] font-bold text-sky-300 mb-1">🇪🇺 Euro BCV (Bs.)</label>
+                    <input type="number" step="0.01" id="modal-eur-rate" value="56.80" oninput="updateVenezuelaRates('eur', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 font-black text-white tabular-nums">
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-950 border border-amber-500/40">
+                    <label class="block text-[10px] font-bold text-amber-300 mb-1">🟡 Binance (Bs.)</label>
+                    <input type="number" step="0.01" id="modal-binance-rate" value="58.20" oninput="updateVenezuelaRates('binance', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 font-black text-white tabular-nums">
+                </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                <span class="text-slate-300 font-bold">Tasa activa para precios del catálogo:</span>
+                <select id="catalog-active-rate-selector" onchange="setActiveCatalogRateMode(this.value)" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-300 font-extrabold">
+                    <option value="bcv">🇺🇸 Dólar BCV</option>
+                    <option value="eur">🇪🇺 Euro BCV</option>
+                    <option value="binance">🟡 Binance USDT</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                    <label class="block text-slate-400 font-bold mb-1">Monto en Divisa ($ / € / USDT)</label>
+                    <input type="number" step="0.01" id="calc-usd-input" value="25" oninput="convertForeignToBs()" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-base font-black text-white tabular-nums">
+                </div>
+                <div>
+                    <label class="block text-slate-400 font-bold mb-1">Equivalente en Bolívares (Bs.)</label>
+                    <input type="number" step="0.01" id="calc-bs-input" value="1311.25" oninput="convertBsToForeign()" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-base font-black text-emerald-400 tabular-nums">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px] bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                <div><span class="text-slate-400 block">En BCV</span><b id="conv-preview-bcv" class="text-emerald-400 tabular-nums">Bs. 1.311,25</b></div>
+                <div><span class="text-slate-400 block">En Euro</span><b id="conv-preview-eur" class="text-sky-400 tabular-nums">Bs. 1.420,00</b></div>
+                <div><span class="text-slate-400 block">En Binance</span><b id="conv-preview-binance" class="text-amber-400 tabular-nums">Bs. 1.455,00</b></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL COMPARTIR ENLACE DE TIENDA                                      -->
+    <!-- ===================================================================== -->
+    <div id="qr-share-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeShareModal()" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-md fb-card rounded-3xl p-6 space-y-4 border border-sky-500/40">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-white">🔗 Compartir Catálogo Oficial</h3>
+                <button onclick="closeShareModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300">✕</button>
+            </div>
+            <p class="text-xs text-slate-300">Envía este enlace directo por WhatsApp o colócalo en tu biografía de Instagram:</p>
+            <div class="flex gap-2">
+                <input type="text" id="share-store-url-input" readonly class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-sky-300 font-bold">
+                <button onclick="copyStoreShareUrl()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-black">Copiar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CARRITO LATERAL CON CONVERSIÓN MULTI-TASA                             -->
+    <!-- ===================================================================== -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+        <div onclick="toggleCartDrawer(false)" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
+        <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-950 border-l border-slate-800 p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="text-base font-black text-white">🛍️ Tu Pedido en VENDE+</h3>
+                <button onclick="toggleCartDrawer(false)" class="p-1.5 rounded-xl bg-slate-900 text-slate-300">✕</button>
+            </div>
+            <div id="cart-items-container" class="flex-1 overflow-y-auto py-4 space-y-3 text-xs"></div>
+            <div class="pt-4 border-t border-slate-800 space-y-3">
+                <div class="flex gap-1.5">
+                    <input type="text" id="cart-coupon-input" placeholder="Código de cupón (Ej. VIP15)..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white uppercase">
+                    <button onclick="applyCartCouponCode()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">Aplicar</button>
+                </div>
+                <div id="cart-discount-row" class="hidden flex justify-between text-xs text-amber-400 font-bold">
+                    <span>Descuento Cupón (<span id="cart-applied-coupon-name"></span>):</span>
+                    <span id="cart-discount-usd">-$0,00</span>
+                </div>
+                <div class="flex justify-between text-xs"><span class="text-slate-400">Total Divisa:</span><b id="cart-total-usd" class="text-white font-black tabular-nums">$0,00</b></div>
+                <div class="flex justify-between text-xs"><span class="text-slate-400">Total Bolívares (<span id="cart-rate-label">BCV</span>):</span><b id="cart-total-bs" class="text-emerald-400 font-black tabular-nums">Bs. 0,00</b></div>
+                <button onclick="checkoutOrderWhatsApp()" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-lg">📲 Enviar Pedido por WhatsApp</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL AGENDAR CITA / RESERVA EN TIENDA                                -->
+    <!-- ===================================================================== -->
+    <div id="booking-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeBookingModal()" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-md fb-card rounded-3xl p-6 space-y-4 border border-emerald-500/40">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-white">📅 Agendar Cita o Retiro en Tienda</h3>
+                <button onclick="closeBookingModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300">✕</button>
+            </div>
+            <form onsubmit="submitStoreBooking(event)" class="space-y-3 text-xs">
+                <input type="text" required placeholder="Tu Nombre y Apellido..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                <input type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                <input type="time" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">Confirmar Reserva</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BOTÓN FLOTANTE Y CHAT DEL VENDEDOR ONLINE IA 24/7                     -->
+    <!-- ===================================================================== -->
+    <div class="fixed bottom-4 right-4 z-40">
+        <div id="ai-seller-chat-window" class="hidden mb-3 w-80 sm:w-96 fb-card rounded-3xl overflow-hidden border border-sky-500/40 shadow-2xl">
+            <div class="p-3.5 bg-gradient-to-r from-blue-600 to-emerald-500 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+                    <span class="text-xs font-black">Asistente IA de Ventas 24/7</span>
+                </div>
+                <button onclick="toggleAiSellerChat()" class="text-xs font-black px-2 py-0.5 rounded-lg bg-slate-950/30">✕</button>
+            </div>
+            <div id="ai-seller-messages" class="p-3.5 h-60 overflow-y-auto space-y-2.5 text-xs bg-slate-950/90">
+                <div class="p-2.5 rounded-2xl bg-slate-800/90 text-slate-200">
+                    ¡Hola! 👋 Soy el asistente virtual de la tienda. Pregúntame por precios en <b>USD, Euro, Binance o Bs. BCV</b>, disponibilidad o envíos.
+                </div>
+            </div>
+            <div class="p-2.5 bg-slate-900 border-t border-slate-800 space-y-2">
+                <div class="flex gap-1 overflow-x-auto no-scrollbar">
+                    <button onclick="sendQuickAiQuestion('¿Cuáles son las tasas hoy?')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] text-emerald-300 font-bold">Tasas Hoy</button>
+                    <button onclick="sendQuickAiQuestion('¿Métodos de pago?')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] text-sky-300 font-bold">Métodos Pago</button>
+                    <button onclick="sendQuickAiQuestion('¿Hacen delivery?')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-[10px] text-amber-300 font-bold">Delivery</button>
+                </div>
+                <form onsubmit="handleAiSellerSubmit(event)" class="flex gap-1.5">
+                    <input type="text" id="ai-seller-input" placeholder="Escribe tu consulta..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white">
+                    <button type="submit" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Enviar</button>
+                </form>
+            </div>
+        </div>
+
+        <button onclick="toggleAiSellerChat()" class="ml-auto flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 via-sky-500 to-emerald-500 text-white text-xs font-black shadow-2xl shadow-blue-500/40 border border-white/25 hover:scale-105 transition">
+            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+            <span>Vendedor IA</span>
+        </button>
+    </div>
+
+    <!-- Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none space-y-2"></div>
+
+    <!-- Orden de carga modular: 1) Base de datos y API -> 2) Lógica de la App -->
+    <script src="api.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
