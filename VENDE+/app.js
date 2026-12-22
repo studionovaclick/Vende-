@@ -1,37 +1,43 @@
 // =====================================================================
-// LÓGICA PRINCIPAL DE INTERFAZ, EVENTOS Y MÓDULOS PRO DE VENDE+
+// LÓGICA PRINCIPAL DE INTERFAZ, COTIZADOR TALLER, CAJA & NOVACLICK SAAS
 // =====================================================================
+
+function setAppTheme(themeName) {
+    const valid = ['fintech', 'graphite', 'solar'].includes(themeName) ? themeName : 'fintech';
+    state.theme = valid;
+    document.documentElement.setAttribute('data-theme', valid);
+
+    ['fintech', 'graphite', 'solar'].forEach(t => {
+        const btn = document.getElementById(`theme-btn-${t}`);
+        if (!btn) return;
+        btn.className = t === valid
+            ? 'w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs bg-blue-600 text-white shadow transition'
+            : 'w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs text-slate-300 hover:text-white transition';
+    });
+
+    const labels = { fintech: 'Noche Fintech', graphite: 'Grafito Ejecutivo', solar: 'Día Claro / Solar' };
+    saveVendePlusStorage();
+    showToast(`🎨 Ambiente visual: ${labels[valid]}`);
+}
 
 function toggleClientPreviewMode(enable) {
     state.isClientLinkView = !!enable;
     const banner = document.getElementById('client-preview-banner');
     const navbar = document.getElementById('main-navbar');
-    const exploreBtn = document.getElementById('btn-store-explore-more');
+    const mobBar = document.getElementById('mobile-bottom-bar');
+
     if (enable) {
         setActiveView('storefront');
         banner?.classList.remove('hidden');
         navbar?.classList.add('hidden');
-        exploreBtn?.classList.add('hidden');
-        showToast('🔗 Modo Vista Link Cliente activado (Catálogo directo sin directorio)');
+        mobBar?.classList.add('hidden');
+        showToast('👁️ Vista Pública del Comprador activada');
     } else {
         banner?.classList.add('hidden');
         navbar?.classList.remove('hidden');
-        if (exploreBtn && state.isRegisteredUser) exploreBtn.classList.remove('hidden');
+        mobBar?.classList.remove('hidden');
         showToast('🛠️ Volviste al Modo Editor');
     }
-}
-
-function openBookingModal() {
-    document.getElementById('booking-modal')?.classList.remove('hidden');
-}
-function closeBookingModal() {
-    document.getElementById('booking-modal')?.classList.add('hidden');
-}
-function submitStoreBooking(e) {
-    e.preventDefault();
-    e.target.reset();
-    closeBookingModal();
-    showToast('📅 ¡Cita agendada! Recibirás confirmación por WhatsApp');
 }
 
 function getEffectiveCatalogRate() {
@@ -56,7 +62,7 @@ function showToast(msg) {
 
 function setActiveView(viewName) {
     state.currentView = viewName;
-    const views = ['home-feed', 'storefront', 'marketplace', 'buyer', 'profile', 'onboarding'];
+    const views = ['home-feed', 'storefront', 'marketplace', 'quoter', 'buyer', 'profile', 'onboarding'];
     views.forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.toggle('hidden', v !== viewName);
@@ -64,24 +70,26 @@ function setActiveView(viewName) {
         const navBtn = document.getElementById(`nav-${v}`);
         if (navBtn) {
             if (v === viewName) {
-                navBtn.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+                navBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
                 navBtn.classList.remove('text-slate-300');
             } else {
-                navBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+                navBtn.classList.remove('bg-blue-600', 'text-white', 'shadow');
                 navBtn.classList.add('text-slate-300');
             }
         }
+
         const mobBtn = document.getElementById(`mob-nav-${v}`);
         if (mobBtn) {
             mobBtn.className = v === viewName
-                ? 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white'
-                : 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300';
+                ? 'flex flex-col items-center justify-center py-1 rounded-xl text-blue-400 font-black'
+                : 'flex flex-col items-center justify-center py-1 rounded-xl text-slate-400';
         }
     });
 
     if (viewName === 'home-feed') renderGlobalHomeFeed();
     if (viewName === 'storefront') renderStorefront();
     if (viewName === 'marketplace') renderMarketplace();
+    if (viewName === 'quoter') initQuoterView();
     if (viewName === 'buyer') renderBuyerProfile();
     if (viewName === 'profile') renderAdminPanel();
 }
@@ -92,47 +100,28 @@ function setUserRole(role) {
     const btnSeller = document.getElementById('btn-role-seller');
     const navBuyer = document.getElementById('nav-buyer');
     const navProfile = document.getElementById('nav-profile');
-    const mobBuyer = document.getElementById('mob-nav-buyer');
-    const mobProfile = document.getElementById('mob-nav-profile');
-    const sfLabel = document.getElementById('nav-storefront-label');
-    const onbLabel = document.getElementById('nav-onboarding-label');
-    const homeCta = document.getElementById('home-feed-cta-label');
+    const novaBtn = document.getElementById('btn-novaclick-admin');
 
     if (role === 'buyer') {
-        if (btnBuyer) btnBuyer.className = 'px-2.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-black transition shadow';
-        if (btnSeller) btnSeller.className = 'px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
-        if (navBuyer) navBuyer.classList.remove('hidden');
-        if (navProfile) navProfile.classList.add('hidden');
-        if (mobBuyer) mobBuyer.classList.remove('hidden');
-        if (mobProfile) mobProfile.classList.add('hidden');
-        if (sfLabel) sfLabel.textContent = 'Tienda Pública';
-        if (onbLabel) onbLabel.textContent = 'Crear Página';
-        if (homeCta) homeCta.textContent = '🧭 Explorar Tiendas';
-
-        if (state.currentView === 'profile' || state.currentView === 'onboarding') {
-            setActiveView('home-feed');
-        }
-        showToast('🛍️ Modo Comprar Activo');
+        if (btnBuyer) btnBuyer.className = 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-black transition shadow';
+        if (btnSeller) btnSeller.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition';
+        navBuyer?.classList.remove('hidden');
+        navProfile?.classList.add('hidden');
+        novaBtn?.classList.add('hidden');
+        if (state.currentView === 'profile' || state.currentView === 'onboarding') setActiveView('storefront');
+        showToast('🛍️ Modo Comprador Activo');
     } else {
-        if (btnSeller) btnSeller.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black transition shadow';
-        if (btnBuyer) btnBuyer.className = 'px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
-        if (navBuyer) navBuyer.classList.add('hidden');
-        if (navProfile) navProfile.classList.remove('hidden');
-        if (mobBuyer) mobBuyer.classList.add('hidden');
-        if (mobProfile) mobProfile.classList.remove('hidden');
-        if (sfLabel) sfLabel.textContent = 'Mi Tienda Pública';
-        if (onbLabel) onbLabel.textContent = 'Sucursal';
-        if (homeCta) homeCta.textContent = '📢 Publicar en mi Feed';
-
-        if (state.currentView === 'buyer' || state.currentView === 'onboarding') {
-            setActiveView('profile');
-        }
-        showToast('🏪 Modo Vender Activo • Panel listo');
+        if (btnSeller) btnSeller.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-black transition shadow';
+        if (btnBuyer) btnBuyer.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition';
+        navBuyer?.classList.add('hidden');
+        navProfile?.classList.remove('hidden');
+        novaBtn?.classList.remove('hidden');
+        showToast('🏪 Modo Comerciante Activo');
     }
 }
 
 // =====================================================================
-// CALCULADORA MULTI-TASA VENEZUELA (BCV • EURO • BINANCE)
+// GESTOR MULTIMONEDA CENTRALIZADO (BCV • EURO • USDT)
 // =====================================================================
 function openBcvModal() {
     document.getElementById('bcv-modal')?.classList.remove('hidden');
@@ -141,6 +130,7 @@ function openBcvModal() {
 function closeBcvModal() {
     document.getElementById('bcv-modal')?.classList.add('hidden');
 }
+
 function updateVenezuelaRates(type, val) {
     const num = parseFloat(val);
     if (!num || num <= 0) return;
@@ -161,188 +151,126 @@ function updateVenezuelaRates(type, val) {
     if (hud) hud.textContent = getEffectiveCatalogRate().toFixed(2).replace('.', ',');
     convertForeignToBs();
     renderStorefront();
-    renderGlobalHomeFeed();
+    renderQuotePreview();
+    renderAdminPanel();
     renderCartDrawer();
     saveVendePlusStorage();
 }
+
 function setActiveCatalogRateMode(mode) {
     state.activeRateMode = mode;
+    const sw = document.getElementById('public-currency-switch');
+    if (sw) sw.value = mode;
     const hud = document.getElementById('hud-bcv-val');
     if (hud) hud.textContent = getEffectiveCatalogRate().toFixed(2).replace('.', ',');
-    convertForeignToBs();
     renderStorefront();
-    renderGlobalHomeFeed();
+    renderQuotePreview();
     renderCartDrawer();
     saveVendePlusStorage();
-    const labels = { bcv: 'Dólar BCV', eur: 'Euro BCV', binance: 'Binance USDT' };
-    showToast(`💱 Catálogo sincronizado con tasa ${labels[mode]}`);
 }
+
 function convertForeignToBs() {
     const amount = parseFloat(document.getElementById('calc-usd-input')?.value || '0');
-    const activeRate = getEffectiveCatalogRate();
     const bsEl = document.getElementById('calc-bs-input');
-    if (bsEl) bsEl.value = (amount * activeRate).toFixed(2);
-
-    const pBcv = document.getElementById('conv-preview-bcv');
-    const pEur = document.getElementById('conv-preview-eur');
-    const pBin = document.getElementById('conv-preview-binance');
-    if (pBcv) pBcv.textContent = 'Bs. ' + (amount * state.bcvRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (pEur) pEur.textContent = 'Bs. ' + (amount * state.eurRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (pBin) pBin.textContent = 'Bs. ' + (amount * state.binanceRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (bsEl) bsEl.value = (amount * getEffectiveCatalogRate()).toFixed(2);
 }
+
 function convertBsToForeign() {
     const bs = parseFloat(document.getElementById('calc-bs-input')?.value || '0');
-    const activeRate = getEffectiveCatalogRate();
     const usdEl = document.getElementById('calc-usd-input');
-    const amount = bs / activeRate;
-    if (usdEl) usdEl.value = amount.toFixed(2);
-
-    const pBcv = document.getElementById('conv-preview-bcv');
-    const pEur = document.getElementById('conv-preview-eur');
-    const pBin = document.getElementById('conv-preview-binance');
-    if (pBcv) pBcv.textContent = 'Bs. ' + (amount * state.bcvRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (pEur) pEur.textContent = 'Bs. ' + (amount * state.eurRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (pBin) pBin.textContent = 'Bs. ' + (amount * state.binanceRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (usdEl) usdEl.value = (bs / getEffectiveCatalogRate()).toFixed(2);
 }
 
 // =====================================================================
-// RENDERIZADO DE TIENDA, ANIMACIONES DE REBOTE Y CATÁLOGO
+// CATÁLOGO PÚBLICO MULTI-TIENDA (CON SOPORTE DE SUSPENSIÓN NOVACLICK)
 // =====================================================================
-function toggleLiveShoppingPanel() {
-    document.getElementById('live-shopping-expanded')?.classList.toggle('hidden');
-}
-
-function addFeaturedLiveProduct() {
-    const store = getCurrentStore();
-    if (store && store.products.length > 0) {
-        addToCart(store.products[0].id);
-    }
-}
-
 function switchStoreTab(tab) {
-    const tabs = ['catalog', 'top', 'pricelist', 'feed', 'reviews'];
-    tabs.forEach(t => {
+    ['catalog', 'pricelist', 'feed', 'reviews'].forEach(t => {
         document.getElementById(`store-panel-${t}`)?.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`stab-${t}`);
         if (!btn) return;
         btn.className = t === tab
-            ? 'shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-black bg-blue-600 text-white'
-            : 'shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700';
+            ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-black bg-blue-600 text-white'
+            : 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700';
     });
-}
-
-function copyPriceListText() {
-    const store = getCurrentStore();
-    const lines = store.products.map(p => `• ${p.name}: $${p.price.toFixed(2)} (${formatBs(p.price)})`);
-    const text = `📋 *LISTA DE PRECIOS — ${store.name}*\n${lines.join('\n')}`;
-    navigator.clipboard?.writeText(text);
-    showToast('📋 Lista de precios copiada para WhatsApp');
 }
 
 function renderStorefront() {
     const store = getCurrentStore();
     if (!store) return;
 
-    const titleEl = document.getElementById('store-title-heading');
-    const bioEl = document.getElementById('store-bio-text');
-    const locEl = document.getElementById('store-location-text');
-    const locCardEl = document.getElementById('store-location-card-text');
-    const folEl = document.getElementById('store-followers-count');
-    const covEl = document.getElementById('store-cover-img');
-    const logEl = document.getElementById('store-logo-img');
-    const marqEl = document.getElementById('store-marquee-text');
-    const proBadge = document.getElementById('store-pro-badge');
-    const exploreBtn = document.getElementById('btn-store-explore-more');
-
-    if (exploreBtn) {
-        const showExplore = state.isRegisteredUser && !state.isClientLinkView;
-        exploreBtn.classList.toggle('hidden', !showExplore);
+    const sel = document.getElementById('public-store-selector');
+    if (sel) {
+        sel.innerHTML = Object.values(STORES_DB).map(s => `<option value="${s.id}" ${s.id === store.id ? 'selected' : ''}>${s.name}</option>`).join('');
     }
-    if (titleEl) titleEl.textContent = store.name;
-    if (bioEl) bioEl.textContent = store.bio;
-    if (locEl) locEl.textContent = store.location;
-    if (locCardEl) locCardEl.textContent = store.location;
-    if (folEl) folEl.textContent = store.followers.toLocaleString('es-VE');
-    if (covEl) covEl.src = store.cover;
-    if (logEl) logEl.src = store.logo;
-    if (marqEl) marqEl.textContent = store.marqueeText;
-    if (proBadge) proBadge.classList.toggle('hidden', store.plan !== 'PRO');
-    document.getElementById('store-pro-verified-banner')?.classList.toggle('hidden', store.plan !== 'PRO');
-    document.getElementById('store-bottom-vendeplus-bar')?.classList.toggle('hidden', store.plan === 'PRO');
 
-    renderStoreAmbientAnimation();
+    document.getElementById('store-title-heading').textContent = store.name;
+    document.getElementById('store-bio-text').textContent = store.bio;
+    document.getElementById('store-location-text').textContent = store.location;
+    document.getElementById('store-location-card-text').textContent = store.location;
+    document.getElementById('store-followers-count').textContent = store.followers.toLocaleString('es-VE');
+    document.getElementById('store-cover-img').src = store.cover;
+    document.getElementById('store-logo-img').src = store.logo;
+    document.getElementById('store-marquee-text').textContent = store.marqueeText;
+    document.getElementById('store-pro-verified-banner')?.classList.toggle('hidden', store.tierCode === 'EMPRENDEDOR');
+
+    const grid = document.getElementById('store-products-grid');
+    if (!grid) return;
+
+    // Verificar si la tienda fue pausada por falta de renovación en Panel Maestro NovaClick
+    if (store.suspended) {
+        grid.innerHTML = `
+            <div class="col-span-full fb-card rounded-3xl p-8 text-center border border-rose-500/40 space-y-3">
+                <span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-black">⏸️ CATÁLOGO PAUSADO POR RENOVACIÓN</span>
+                <h3 class="text-lg font-black text-white">Esta tienda está actualizando su suscripción mensual</h3>
+                <p class="text-xs text-slate-400 max-w-md mx-auto">Si eres el propietario de <b>${store.name}</b>, reactiva tu plan desde el Panel Maestro NovaClick para volver a recibir pedidos.</p>
+                <button onclick="openNovaClickModal()" class="px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-black">Abrir Panel NovaClick</button>
+            </div>
+        `;
+        return;
+    }
 
     const query = (document.getElementById('store-search-input')?.value || '').toLowerCase();
-    const grid = document.getElementById('store-products-grid');
-    const filtered = store.products.filter(p => p.name.toLowerCase().includes(query));
+    const filtered = store.products.filter(p => p.name.toLowerCase().includes(query) || (p.badge || '').toLowerCase().includes(query));
 
-    if (grid) {
-        grid.innerHTML = filtered.map(p => {
-            const isFav = state.wishlist.includes(p.id);
-            return `
-                <div class="store-dynamic-card rounded-3xl overflow-hidden border flex flex-col justify-between">
-                    <div class="relative h-48 bg-slate-900 overflow-hidden">
-                        <img src="${p.img}" alt="${p.name}" class="w-full h-full object-cover hover:scale-105 transition duration-500">
-                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md text-[10px] font-black text-emerald-300 border border-emerald-500/30">${p.badge || 'Disponible'}</span>
-                        <button onclick="toggleWishlist('${p.id}')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-950/80 backdrop-blur-md flex items-center justify-center text-sm">${isFav ? '❤️' : '🤍'}</button>
-                    </div>
-                    <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-                        <div>
-                            <h4 class="font-black text-sm store-text-primary leading-snug">${p.name}</h4>
-                            <div class="mt-2 flex items-baseline justify-between">
-                                <span class="text-lg font-black store-accent-text tabular-nums">$${p.price.toFixed(2)}</span>
-                                <span class="text-xs font-extrabold text-emerald-400 tabular-nums">${formatBs(p.price)}</span>
-                            </div>
-                        </div>
-                        <button onclick="addToCart('${p.id}')" class="store-buy-btn w-full py-2.5 rounded-xl text-white text-xs font-black transition hover:brightness-110">
-                            🛒 Agregar al Carrito
-                        </button>
-                    </div>
+    grid.innerHTML = filtered.map(p => {
+        const isFav = state.wishlist.includes(p.id);
+        return `
+            <div class="store-dynamic-card rounded-3xl overflow-hidden border flex flex-col justify-between">
+                <div class="relative h-44 sm:h-48 bg-slate-900 overflow-hidden">
+                    <img src="${p.img}" alt="${p.name}" class="w-full h-full object-cover hover:scale-105 transition duration-500">
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/85 backdrop-blur-md text-[10px] font-black text-emerald-300 border border-emerald-500/30">${p.badge || 'Disponible'}</span>
+                    <button onclick="toggleWishlist('${p.id}')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-950/80 backdrop-blur-md flex items-center justify-center text-sm">${isFav ? '❤️' : '🤍'}</button>
                 </div>
-            `;
-        }).join('');
-    }
-
-    const topGrid = document.getElementById('store-top-products-grid');
-    if (topGrid) {
-        topGrid.innerHTML = store.products.slice(0, 3).map((p, idx) => `
-            <div class="store-dynamic-card rounded-3xl p-4 border flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 font-black text-xs flex items-center justify-center shrink-0">#${idx + 1}</span>
-                <img src="${p.img}" class="w-16 h-16 rounded-2xl object-cover shrink-0">
-                <div class="flex-1 min-w-0">
-                    <h4 class="font-black text-xs store-text-primary truncate">${p.name}</h4>
-                    <p class="text-sm font-black store-accent-text tabular-nums mt-0.5">$${p.price.toFixed(2)} • <span class="text-emerald-400 text-xs">${formatBs(p.price)}</span></p>
-                    <button onclick="addToCart('${p.id}')" class="mt-1.5 px-3 py-1 rounded-lg store-buy-btn text-white text-[11px] font-black">Pedir Ahora</button>
+                <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                    <div>
+                        <h4 class="font-black text-sm store-text-primary leading-snug">${p.name}</h4>
+                        <div class="mt-2 flex items-baseline justify-between">
+                            <span class="text-lg font-black store-accent-text tabular-nums">$${p.price.toFixed(2)}</span>
+                            <span class="text-xs font-extrabold text-emerald-400 tabular-nums">${formatBs(p.price)}</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button onclick="addToCart('${p.id}')" class="store-buy-btn flex-1 py-2.5 rounded-xl text-white text-xs font-black transition hover:brightness-110">
+                            🛒 Pedir
+                        </button>
+                        ${store.category === 'workshop' ? `<button onclick="quickSendItemToQuoter('${p.id}')" class="px-3 py-2.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-black" title="Agregar a Cotización">+ Cotizar</button>` : ''}
+                    </div>
                 </div>
             </div>
-        `).join('');
-    }
+        `;
+    }).join('');
 
     const priceTbody = document.getElementById('store-pricelist-tbody');
     if (priceTbody) {
         priceTbody.innerHTML = store.products.map(p => `
             <tr>
                 <td class="py-2.5 px-2 font-bold store-text-primary">${p.name}</td>
-                <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-bold">${p.badge || 'Stock'}</span></td>
                 <td class="py-2.5 px-2 font-black store-accent-text tabular-nums">$${p.price.toFixed(2)}</td>
                 <td class="py-2.5 px-2 font-black text-emerald-400 tabular-nums">${formatBs(p.price)}</td>
                 <td class="py-2.5 px-2 text-right"><button onclick="addToCart('${p.id}')" class="px-2.5 py-1 rounded-lg store-buy-btn text-white text-[11px] font-bold">+ Carrito</button></td>
             </tr>
         `).join('');
-    }
-
-    const revList = document.getElementById('store-reviews-list');
-    if (revList) {
-        revList.innerHTML = `
-            <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
-                <div class="flex justify-between"><b class="text-white">Carlos Mendoza • Compra Verificada</b><span class="text-amber-400">⭐⭐⭐⭐⭐</span></div>
-                <p class="text-slate-300 mt-1">Excelente atención y cálculo exacto al instante. Entrega rápida y segura.</p>
-            </div>
-            <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
-                <div class="flex justify-between"><b class="text-white">Valentina Rojas • Compra Verificada</b><span class="text-amber-400">⭐⭐⭐⭐⭐</span></div>
-                <p class="text-slate-300 mt-1">Muy cómodo pagar por Pago Móvil o Binance sin complicaciones. Recomendados 100%.</p>
-            </div>
-        `;
     }
 
     const feedList = document.getElementById('store-public-feed-list');
@@ -355,106 +283,147 @@ function renderStorefront() {
                 </div>
                 <p class="text-xs store-text-secondary">${post.text}</p>
                 ${post.img ? `<img src="${post.img}" class="w-full h-44 object-cover rounded-2xl">` : ''}
-                <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
-                    <button onclick="likeStorePost('${store.id}', '${post.id}')" class="font-bold text-sky-400">👍 Me gusta (${post.likes})</button>
-                    <button onclick="openShareModal()" class="font-bold text-slate-400 hover:text-white">📤 Compartir</button>
-                </div>
             </div>
         `).join('');
     }
 }
 
-function renderStoreAmbientAnimation() {
+function copyPriceListText() {
     const store = getCurrentStore();
-    const container = document.getElementById('store-ambient-animation');
-    if (!container) return;
-    if (window.__coverBounceRaf) {
-        cancelAnimationFrame(window.__coverBounceRaf);
-        window.__coverBounceRaf = null;
-    }
-    container.innerHTML = '';
-
-    const animType = store.animation || 'none';
-    const animMotion = store.animMotion || 'bounce';
-    const customText = (store.animText || '').trim();
-
-    if (animType === 'snow' || animType === 'hearts' || animType === 'tech') {
-        const icon = animType === 'snow' ? '❄️' : (animType === 'hearts' ? '❤️' : '⚡');
-        for (let i = 0; i < 18; i++) {
-            const el = document.createElement('span');
-            el.className = 'ambient-snow text-sm drop-shadow';
-            el.textContent = icon;
-            el.style.left = (2 + Math.random() * 94) + '%';
-            el.style.animationDuration = (3.2 + Math.random() * 3.5) + 's';
-            el.style.animationDelay = (-Math.random() * 4) + 's';
-            container.appendChild(el);
-        }
-    }
-
-    if (customText) {
-        const badge = document.createElement('div');
-        badge.textContent = customText;
-        badge.onclick = () => showToast(`✨ ${customText}`);
-
-        if (animMotion === 'bounce' || animMotion === 'corners') {
-            badge.className = 'ambient-dvd-bounce px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-sky-400/70 text-xs font-black text-sky-300 shadow-lg backdrop-blur-md';
-            container.appendChild(badge);
-
-            const neonColors = ['#38BDF8', '#10B981', '#F59E0B', '#E879F9', '#60A5FA'];
-            let colorIdx = 0;
-            let x = 24;
-            let y = 48;
-            let vx = animMotion === 'corners' ? 2.1 : 1.5;
-            let vy = animMotion === 'corners' ? 1.5 : 1.1;
-            let paused = false;
-
-            badge.onmouseenter = () => { paused = true; };
-            badge.onmouseleave = () => { paused = false; };
-
-            function stepBounce() {
-                if (!document.body.contains(badge)) return;
-                if (!paused) {
-                    const maxW = Math.max(40, container.clientWidth - badge.offsetWidth - 6);
-                    const maxH = Math.max(40, container.clientHeight - badge.offsetHeight - 6);
-                    x += vx;
-                    y += vy;
-                    let hit = false;
-                    if (x <= 6) { x = 6; vx = Math.abs(vx); hit = true; }
-                    else if (x >= maxW) { x = maxW; vx = -Math.abs(vx); hit = true; }
-                    if (y <= 6) { y = 6; vy = Math.abs(vy); hit = true; }
-                    else if (y >= maxH) { y = maxH; vy = -Math.abs(vy); hit = true; }
-
-                    if (hit) {
-                        colorIdx = (colorIdx + 1) % neonColors.length;
-                        badge.style.borderColor = neonColors[colorIdx];
-                        badge.style.color = neonColors[colorIdx];
-                    }
-                    badge.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-                }
-                window.__coverBounceRaf = requestAnimationFrame(stepBounce);
-            }
-            window.__coverBounceRaf = requestAnimationFrame(stepBounce);
-        } else if (animMotion === 'sweep') {
-            badge.className = 'ambient-sweep absolute bottom-12 px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-emerald-400/70 text-xs font-black text-emerald-300 shadow-lg';
-            container.appendChild(badge);
-        } else {
-            badge.className = 'ambient-float absolute bottom-5 right-5 px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-sky-400/70 text-xs font-black text-sky-300 shadow-lg';
-            container.appendChild(badge);
-        }
-    }
+    const lines = store.products.map(p => `• ${p.name}: $${p.price.toFixed(2)} (${formatBs(p.price)})`);
+    navigator.clipboard?.writeText(`📋 *LISTA DE PRECIOS — ${store.name}*\n${lines.join('\n')}`);
+    showToast('📋 Lista de precios copiada para WhatsApp');
 }
 
 // =====================================================================
-// INICIO GLOBAL, EXPLORAR TIENDAS, COMPRADOR Y CARRITO
+// MÓDULO COTIZADOR EXPRESS (MODO TALLERES MECÁNICOS, REPUESTOS Y SERVICIOS)
+// =====================================================================
+function initQuoterView() {
+    const workshopStore = STORES_DB['autopartes-aragua'] || getCurrentStore();
+    const invSelect = document.getElementById('quote-inventory-select');
+    if (invSelect && workshopStore) {
+        invSelect.innerHTML = workshopStore.products.map(p => `<option value="${p.id}">${p.name} ($${p.price.toFixed(2)})</option>`).join('');
+    }
+    renderQuotePreview();
+}
+
+function quickSendItemToQuoter(prodId) {
+    let found = null;
+    Object.values(STORES_DB).forEach(s => {
+        const p = s.products.find(x => x.id === prodId);
+        if (p) found = p;
+    });
+    if (!found) return;
+    state.quoteItems.push({ id: 'qi-' + Date.now(), kind: 'Repuesto', name: found.name, qty: 1, unitUsd: found.price });
+    saveVendePlusStorage();
+    setActiveView('quoter');
+    showToast(`🛠️ "${found.name}" añadido al Presupuesto`);
+}
+
+function addInventoryItemToQuote() {
+    const prodId = document.getElementById('quote-inventory-select')?.value;
+    const qty = Math.max(1, parseInt(document.getElementById('quote-inv-qty')?.value || '1', 10));
+    let found = null;
+    Object.values(STORES_DB).forEach(s => {
+        const p = s.products.find(x => x.id === prodId);
+        if (p) found = p;
+    });
+    if (!found) return;
+    state.quoteItems.push({ id: 'qi-' + Date.now(), kind: 'Repuesto', name: found.name, qty, unitUsd: found.price });
+    saveVendePlusStorage();
+    renderQuotePreview();
+    showToast('➕ Repuesto agregado al presupuesto');
+}
+
+function addCustomServiceToQuote(e) {
+    e.preventDefault();
+    const desc = document.getElementById('quote-service-desc')?.value.trim();
+    const price = parseFloat(document.getElementById('quote-service-price')?.value || '0');
+    if (!desc || price <= 0) return;
+    state.quoteItems.push({ id: 'qi-' + Date.now(), kind: 'Mano de Obra', name: desc, qty: 1, unitUsd: price });
+    e.target.reset();
+    saveVendePlusStorage();
+    renderQuotePreview();
+    showToast('🔧 Mano de obra agregada al presupuesto');
+}
+
+function removeQuoteItem(id) {
+    state.quoteItems = state.quoteItems.filter(i => i.id !== id);
+    saveVendePlusStorage();
+    renderQuotePreview();
+}
+
+function loadWorkshopDemoPreset() {
+    state.quoteItems = [
+        { id: 'qi-1', kind: 'Repuesto', name: 'Kit Correa de Tiempo Gates (Aveo / Optra)', qty: 1, unitUsd: 48.00 },
+        { id: 'qi-2', kind: 'Repuesto', name: 'Aceite Sintético 15W-40 (Paila 4L)', qty: 1, unitUsd: 32.50 },
+        { id: 'qi-3', kind: 'Mano de Obra', name: 'Instalación Kit Correa + Diagnóstico Escáner', qty: 1, unitUsd: 35.00 }
+    ];
+    renderQuotePreview();
+    showToast('⚡ Ejemplo de presupuesto de taller cargado');
+}
+
+function renderQuotePreview() {
+    const client = document.getElementById('quote-client-name')?.value || 'Cliente';
+    const phone = document.getElementById('quote-client-phone')?.value || '';
+    const vehicle = document.getElementById('quote-vehicle-info')?.value || '';
+
+    const qc = document.getElementById('qpreview-client');
+    const qp = document.getElementById('qpreview-phone');
+    const qv = document.getElementById('qpreview-vehicle');
+    const qbcv = document.getElementById('qpreview-bcv');
+    const qusdt = document.getElementById('qpreview-usdt');
+    if (qc) qc.textContent = client;
+    if (qp) qp.textContent = phone;
+    if (qv) qv.textContent = vehicle;
+    if (qbcv) qbcv.textContent = `${state.bcvRate.toFixed(2)} Bs./$`;
+    if (qusdt) qusdt.textContent = `${state.binanceRate.toFixed(2)} Bs./$`;
+
+    const tbody = document.getElementById('quote-items-tbody');
+    if (tbody) {
+        tbody.innerHTML = state.quoteItems.map(item => `
+            <tr>
+                <td class="py-2"><span class="px-2 py-0.5 rounded text-[10px] font-black ${item.kind === 'Repuesto' ? 'bg-blue-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}">${item.kind}</span></td>
+                <td class="py-2 font-bold text-white">${item.name}</td>
+                <td class="py-2 text-center font-bold">${item.qty}</td>
+                <td class="py-2 text-right tabular-nums">$${item.unitUsd.toFixed(2)}</td>
+                <td class="py-2 text-right font-black text-emerald-400 tabular-nums">$${(item.qty * item.unitUsd).toFixed(2)}</td>
+                <td class="py-2 text-right"><button onclick="removeQuoteItem('${item.id}')" class="text-rose-400 font-bold px-1.5">✕</button></td>
+            </tr>
+        `).join('');
+    }
+
+    const totalUsd = state.quoteItems.reduce((acc, i) => acc + i.qty * i.unitUsd, 0);
+    const totalBs = totalUsd * state.bcvRate;
+    const uEl = document.getElementById('quote-total-usd');
+    const bEl = document.getElementById('quote-total-bs');
+    if (uEl) uEl.textContent = '$' + totalUsd.toFixed(2).replace('.', ',');
+    if (bEl) bEl.textContent = 'Bs. ' + totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function sendQuoteWhatsApp() {
+    const client = document.getElementById('quote-client-name')?.value || 'Cliente';
+    const vehicle = document.getElementById('quote-vehicle-info')?.value || '';
+    const totalUsd = state.quoteItems.reduce((acc, i) => acc + i.qty * i.unitUsd, 0);
+    const totalBs = (totalUsd * state.bcvRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const lines = state.quoteItems.map(i => `• [${i.kind}] ${i.name} x${i.qty}: $${(i.qty * i.unitUsd).toFixed(2)}`);
+    const text = `🛠️ *PRESUPUESTO FORMAL (VALIDEZ 24H)*\n👤 Cliente: ${client}\n🚗 Vehículo: ${vehicle}\n\n${lines.join('\n')}\n\n💵 *Total Divisa:* $${totalUsd.toFixed(2)}\n🇻🇪 *Total Bs. (BCV ${state.bcvRate}):* Bs. ${totalBs}`;
+    navigator.clipboard?.writeText(text);
+    VendePlusAPI.syncTable('quotes', 'autopartes-aragua', { client, vehicle, totalUsd, items: state.quoteItems });
+    showToast('📲 Presupuesto estructurado copiado y listo para enviar por WhatsApp');
+}
+
+// =====================================================================
+// INICIO GLOBAL, DIRECTORIO, COMPRADOR Y CARRITO
 // =====================================================================
 function setHomeFeedFilter(filter) {
     state.homeFeedFilter = filter;
-    ['global', 'following', 'offers'].forEach(f => {
+    ['global', 'following'].forEach(f => {
         const btn = document.getElementById(`feed-filter-${f}`);
         if (!btn) return;
         btn.className = f === filter
-            ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow transition'
-            : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:text-white transition';
+            ? 'px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow transition'
+            : 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 transition';
     });
     renderGlobalHomeFeed();
 }
@@ -466,17 +435,11 @@ function renderGlobalHomeFeed() {
     const allPosts = [];
 
     Object.values(STORES_DB).forEach(st => {
+        if (st.suspended) return;
         if (cityFilter !== 'ALL' && st.city !== cityFilter) return;
         if (state.homeFeedFilter === 'following' && !state.followedStores.includes(st.id)) return;
-        (st.posts || []).forEach(p => {
-            allPosts.push({ store: st, post: p });
-        });
+        (st.posts || []).forEach(p => allPosts.push({ store: st, post: p }));
     });
-
-    if (allPosts.length === 0) {
-        container.innerHTML = `<div class="col-span-full fb-card rounded-3xl p-8 text-center text-xs text-slate-400">No hay publicaciones con este filtro actualmente.</div>`;
-        return;
-    }
 
     container.innerHTML = allPosts.map(({ store, post }) => `
         <article class="fb-card rounded-3xl p-4 sm:p-5 space-y-3">
@@ -486,42 +449,25 @@ function renderGlobalHomeFeed() {
                     <div>
                         <div class="flex items-center gap-1.5">
                             <h3 class="text-sm font-black text-white hover:text-sky-400">${store.name}</h3>
-                            ${store.plan === 'PRO' ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-black">PRO</span>' : ''}
+                            <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-black">${store.tierCode}</span>
                         </div>
                         <p class="text-[11px] text-slate-400">📍 ${store.city} • ${post.time || 'Reciente'}</p>
                     </div>
                 </div>
-                <button onclick="openStoreById('${store.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-sky-300 hover:text-white border border-blue-500/30 text-xs font-black transition">Ver Tienda</button>
+                <div class="flex gap-1.5">
+                    ${store.category === 'workshop' ? `<button onclick="setActiveView('quoter')" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 text-xs font-black">🛠️ Cotizar</button>` : ''}
+                    <button onclick="openStoreById('${store.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-black">Ver Tienda</button>
+                </div>
             </div>
             <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${post.text}</p>
-            ${post.img ? `<img src="${post.img}" onclick="openStoreById('${store.id}')" class="w-full h-52 object-cover rounded-2xl cursor-pointer border border-slate-800">` : ''}
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
-                <button onclick="likeStorePost('${store.id}', '${post.id}')" class="font-bold text-sky-400 hover:text-sky-300">👍 Me gusta (${post.likes})</button>
-                <button onclick="openShareModal()" class="font-bold text-slate-400 hover:text-white">📤 Compartir</button>
-            </div>
+            ${post.img ? `<img src="${post.img}" onclick="openStoreById('${store.id}')" class="w-full h-48 sm:h-52 object-cover rounded-2xl cursor-pointer border border-slate-800">` : ''}
         </article>
     `).join('');
 }
 
-function likeStorePost(storeId, postId) {
-    const st = STORES_DB[storeId];
-    const post = st?.posts?.find(p => p.id === postId);
-    if (post) {
-        post.likes += 1;
-        renderGlobalHomeFeed();
-        renderStorefront();
-        saveVendePlusStorage();
-        showToast('👍 Reacción registrada');
-    }
-}
-
 function handleHomeFeedPrimaryAction() {
-    if (state.userRole === 'seller') {
-        setActiveView('profile');
-        switchAdminSubTab('feed');
-    } else {
-        setActiveView('marketplace');
-    }
+    setActiveView('profile');
+    switchAdminSubTab('products');
 }
 
 function openStoreById(storeId) {
@@ -542,18 +488,16 @@ function renderMarketplace() {
                     <div class="flex items-center gap-3 -mt-9 mb-2">
                         <img src="${s.logo}" class="w-14 h-14 rounded-2xl object-cover border-4 border-slate-950">
                         <div class="pt-5">
-                            <div class="flex items-center gap-1.5">
-                                <h3 class="text-sm font-black text-white">${s.name}</h3>
-                                ${s.plan === 'PRO' ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-black">PRO</span>' : ''}
-                            </div>
+                            <h3 class="text-sm font-black text-white">${s.name}</h3>
                             <p class="text-[11px] text-slate-400">📍 ${s.city} • ${s.followers.toLocaleString('es-VE')} seguidores</p>
                         </div>
                     </div>
                     <p class="text-xs text-slate-300 line-clamp-2">${s.bio}</p>
                 </div>
             </div>
-            <div class="p-4 pt-0">
-                <button onclick="openStoreById('${s.id}')" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black">Entrar al Catálogo</button>
+            <div class="p-4 pt-0 flex gap-2">
+                <button onclick="openStoreById('${s.id}')" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black">Abrir Catálogo</button>
+                ${s.category === 'workshop' ? `<button onclick="setActiveView('quoter')" class="px-3 py-2.5 rounded-xl bg-amber-400/20 text-amber-300 text-xs font-black">🛠️ Cotizar</button>` : ''}
             </div>
         </div>
     `).join('');
@@ -565,37 +509,40 @@ function toggleFollowCurrentStore() {
     const btn = document.getElementById('btn-follow-store');
     if (idx >= 0) {
         state.followedStores.splice(idx, 1);
-        if (btn) btn.textContent = '+ Seguir Tienda';
-        showToast('Dejaste de seguir esta tienda');
+        if (btn) btn.textContent = '+ Seguir';
     } else {
         state.followedStores.push(id);
         if (btn) btn.textContent = 'Siguiendo ✓';
-        showToast('❤️ Ahora sigues esta tienda');
     }
     saveVendePlusStorage();
 }
 
 function contactStoreWhatsApp() {
-    const store = getCurrentStore();
-    showToast(`📲 Abriendo WhatsApp directo con ${store.name}...`);
+    showToast(`📲 Abriendo WhatsApp directo con ${getCurrentStore().name}...`);
 }
 
 function openShareModal() {
-    const store = getCurrentStore();
     const input = document.getElementById('share-store-url-input');
-    if (input) input.value = `https://vendeplus.ve/t/${store.id}`;
+    if (input) input.value = `https://vendeplus.ve/t/${getCurrentStore().id}`;
     document.getElementById('qr-share-modal')?.classList.remove('hidden');
 }
-function closeShareModal() {
-    document.getElementById('qr-share-modal')?.classList.add('hidden');
-}
+function closeShareModal() { document.getElementById('qr-share-modal')?.classList.add('hidden'); }
 function copyStoreShareUrl() {
     const input = document.getElementById('share-store-url-input');
     if (input) {
         input.select();
         document.execCommand('copy');
-        showToast('🔗 Enlace copiado al portapapeles');
+        showToast('🔗 Enlace copiado');
     }
+}
+
+function openBookingModal() { document.getElementById('booking-modal')?.classList.remove('hidden'); }
+function closeBookingModal() { document.getElementById('booking-modal')?.classList.add('hidden'); }
+function submitStoreBooking(e) {
+    e.preventDefault();
+    e.target.reset();
+    closeBookingModal();
+    showToast('📅 Cita confirmada por WhatsApp');
 }
 
 function toggleWishlist(prodId) {
@@ -619,7 +566,7 @@ function addToCart(prodId) {
     else state.cart.push({ ...found, qty: 1 });
     renderCartDrawer();
     saveVendePlusStorage();
-    showToast(`🛒 "${found.name}" agregado al carrito`);
+    showToast(`🛒 "${found.name}" agregado`);
 }
 
 function toggleCartDrawer(open) {
@@ -627,6 +574,11 @@ function toggleCartDrawer(open) {
     if (!drawer) return;
     drawer.classList.toggle('hidden', !open);
     if (open) renderCartDrawer();
+}
+
+function copyPaymentData() {
+    navigator.clipboard?.writeText('Banco Banesco (0134) • 0414-4501122 • RIF J-409821452');
+    showToast('📋 Datos de Pago Móvil copiados');
 }
 
 function renderCartDrawer() {
@@ -639,28 +591,16 @@ function renderCartDrawer() {
     const bsEl = document.getElementById('cart-total-bs');
     const rateLbl = document.getElementById('cart-rate-label');
 
-    const rateLabels = { bcv: 'BCV', eur: 'Euro BCV', binance: 'Binance USDT' };
+    const rateLabels = { bcv: 'BCV', eur: 'Euro', binance: 'USDT' };
     if (rateLbl) rateLbl.textContent = rateLabels[state.activeRateMode] || 'BCV';
 
-    const rawUsd = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
-    const discountUsd = state.activeCoupon ? rawUsd * (state.activeCoupon.pct / 100) : 0;
-    const totalUsd = Math.max(0, rawUsd - discountUsd);
-
-    const discRow = document.getElementById('cart-discount-row');
-    if (discRow) {
-        discRow.classList.toggle('hidden', !state.activeCoupon || rawUsd === 0);
-        if (state.activeCoupon) {
-            document.getElementById('cart-applied-coupon-name').textContent = `${state.activeCoupon.code} -${state.activeCoupon.pct}%`;
-            document.getElementById('cart-discount-usd').textContent = '-$' + discountUsd.toFixed(2).replace('.', ',');
-        }
-    }
-
+    const totalUsd = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
     if (usdEl) usdEl.textContent = '$' + totalUsd.toFixed(2).replace('.', ',');
     if (bsEl) bsEl.textContent = formatBs(totalUsd);
 
     if (!container) return;
     if (state.cart.length === 0) {
-        container.innerHTML = `<p class="text-center text-slate-400 py-10">Tu carrito está vacío.</p>`;
+        container.innerHTML = `<p class="text-center text-slate-400 py-8">Tu carrito está vacío.</p>`;
         return;
     }
     container.innerHTML = state.cart.map(item => `
@@ -692,20 +632,37 @@ function checkoutOrderWhatsApp() {
         showToast('Agrega al menos un producto primero');
         return;
     }
+    const store = getCurrentStore();
     const totalUsd = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+    const wallet = document.getElementById('checkout-payment-method')?.value || 'Pago Móvil Bs.';
+    const ref = document.getElementById('checkout-payment-ref')?.value.trim() || 'PEND-REF';
     const pin = String(Math.floor(1000 + Math.random() * 9000));
+
     state.buyerOrders.unshift({
         id: 'ORD-' + pin,
-        storeName: getCurrentStore().name,
+        store_id: store.id,
+        storeName: store.name,
         totalUsd,
         pin,
-        status: 'Confirmado WhatsApp'
+        status: 'Pendiente Verificación'
     });
+
+    state.cashRegisterEntries.unshift({
+        id: Date.now(),
+        store_id: store.id,
+        desc: `Pedido Web #${pin} (${state.buyerProfile.alias})`,
+        wallet,
+        ref,
+        amountUsd: totalUsd,
+        status: 'PENDING',
+        date: 'Ahora mismo'
+    });
+
+    VendePlusAPI.syncTable('orders', store.id, { pin, totalUsd, wallet, ref });
     state.cart = [];
     renderCartDrawer();
     toggleCartDrawer(false);
-    saveVendePlusStorage();
-    showToast(`✅ Pedido generado • PIN de entrega: ${pin}`);
+    showToast(`✅ Pedido #${pin} enviado a WhatsApp y registrado en Caja`);
 }
 
 function saveBuyerProfile() {
@@ -715,7 +672,7 @@ function saveBuyerProfile() {
     if (city) state.buyerProfile.city = city;
     renderBuyerProfile();
     saveVendePlusStorage();
-    showToast('✅ Perfil de comprador actualizado');
+    showToast('✅ Perfil actualizado');
 }
 
 function renderBuyerProfile() {
@@ -730,16 +687,14 @@ function renderBuyerProfile() {
         Object.values(STORES_DB).forEach(s => s.products.forEach(p => {
             if (state.wishlist.includes(p.id)) favItems.push(p);
         }));
-        wList.innerHTML = favItems.length
-            ? favItems.map(p => `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center"><span>${p.name}</span><button onclick="addToCart('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">Comprar</button></div>`).join('')
-            : `<p class="text-slate-400">Aún no has guardado productos favoritos.</p>`;
+        wList.innerHTML = favItems.map(p => `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center"><span>${p.name}</span><button onclick="addToCart('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">Pedir</button></div>`).join('');
     }
 
     const fList = document.getElementById('buyer-followed-list');
     if (fList) {
         fList.innerHTML = state.followedStores.map(id => {
             const s = STORES_DB[id];
-            return s ? `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center"><span><b>${s.name}</b> • ${s.city}</span><button onclick="openStoreById('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 font-bold">Visitar</button></div>` : '';
+            return s ? `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center"><span><b>${s.name}</b></span><button onclick="openStoreById('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 font-bold">Abrir</button></div>` : '';
         }).join('');
     }
 
@@ -755,37 +710,16 @@ function renderBuyerProfile() {
 }
 
 // =====================================================================
-// PANEL ADMINISTRADOR, DISEÑO, FEED Y SUITE PRO IA
+// PANEL PRIVADO DEL COMERCIANTE: CONCILIACIÓN DE CAJA & ESCUDO CAMBIARIO
 // =====================================================================
-function switchMerchantPlan(plan) {
-    const store = getCurrentStore();
-    store.plan = plan;
-    const btnFree = document.getElementById('btn-plan-free');
-    const btnPro = document.getElementById('btn-plan-pro');
-    const tag = document.getElementById('admin-plan-tag');
-    if (plan === 'PRO') {
-        if (btnPro) btnPro.className = 'px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-black transition whitespace-nowrap';
-        if (btnFree) btnFree.className = 'px-3 py-1 rounded-full text-slate-400 hover:text-white transition whitespace-nowrap';
-        if (tag) tag.textContent = '👑 Plan PRO IA ($15,99 • Hasta 3 Tiendas)';
-        showToast('👑 Plan PRO IA activado (Multitienda hasta 3 sucursales)');
-    } else {
-        if (btnFree) btnFree.className = 'px-3 py-1 rounded-full bg-blue-600 text-white transition whitespace-nowrap';
-        if (btnPro) btnPro.className = 'px-3 py-1 rounded-full text-amber-300 hover:text-amber-200 transition whitespace-nowrap';
-        if (tag) tag.textContent = 'Plan Básico (Máx. 1 Tienda)';
-        showToast('Plan Básico Gratis activo');
-    }
-    renderStorefront();
-    saveVendePlusStorage();
-}
-
 function switchAdminSubTab(tab) {
-    ['finances', 'design', 'products', 'feed', 'pro'].forEach(t => {
+    ['finances', 'products', 'pro', 'design'].forEach(t => {
         document.getElementById(`admin-panel-${t}`)?.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`atab-${t}`);
         if (!btn) return;
         btn.className = t === tab
-            ? 'px-4 py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950'
-            : 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700';
+            ? 'px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950'
+            : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700';
     });
     renderAdminPanel();
 }
@@ -794,69 +728,115 @@ function switchOwnedStore(id) {
     state.currentStoreId = id;
     renderAdminPanel();
     renderStorefront();
-    showToast(`🏪 Tienda activa: ${getCurrentStore().name}`);
+}
+
+function togglePaymentVerification(entryId) {
+    const entry = state.cashRegisterEntries.find(e => e.id === entryId);
+    if (!entry) return;
+    entry.status = entry.status === 'VERIFIED' ? 'PENDING' : 'VERIFIED';
+    VendePlusAPI.syncTable('cash_register', entry.store_id, entry);
+    renderAdminPanel();
+    showToast(entry.status === 'VERIFIED' ? '✅ Comprobante verificado y sumado a caja' : '⏳ Movimiento marcado como pendiente');
+}
+
+function addFinanceRecord(e) {
+    e.preventDefault();
+    const store = getCurrentStore();
+    const desc = document.getElementById('fin-desc-input')?.value.trim();
+    const wallet = document.getElementById('fin-wallet-input')?.value || 'Pago Móvil Bs.';
+    const ref = document.getElementById('fin-ref-input')?.value.trim() || 'S/R';
+    const amountUsd = parseFloat(document.getElementById('fin-amount-input')?.value || '0');
+    if (!desc || amountUsd <= 0) return;
+
+    const record = {
+        id: Date.now(),
+        store_id: store.id,
+        desc,
+        wallet,
+        ref,
+        amountUsd,
+        status: 'VERIFIED',
+        date: 'Ahora mismo'
+    };
+    state.cashRegisterEntries.unshift(record);
+    e.target.reset();
+    VendePlusAPI.syncTable('cash_register', store.id, record);
+    renderAdminPanel();
+    showToast('✅ Pago registrado y conciliado');
+}
+
+function generateDailyCashClosing() {
+    const storeEntries = state.cashRegisterEntries.filter(e => e.store_id === state.currentStoreId && e.status === 'VERIFIED');
+    const total = storeEntries.reduce((a, b) => a + b.amountUsd, 0);
+    showToast(`🧾 Cierre Verificado (${getCurrentStore().name}): $${total.toFixed(2)} (${formatBs(total)})`);
 }
 
 function renderAdminPanel() {
     const store = getCurrentStore();
+    if (!store) return;
+
     const switcher = document.getElementById('admin-store-switcher');
     if (switcher) {
         switcher.innerHTML = state.ownedStoreIds.map(id => {
             const s = STORES_DB[id];
-            return s ? `<option value="${s.id}" ${s.id === state.currentStoreId ? 'selected' : ''}>${s.name}</option>` : '';
+            return s ? `<option value="${s.id}" ${s.id === store.id ? 'selected' : ''}>${s.name}</option>` : '';
         }).join('');
     }
+
+    const tag = document.getElementById('admin-plan-tag');
+    if (tag) tag.textContent = store.plan;
 
     const nameIn = document.getElementById('edit-store-name');
     const locIn = document.getElementById('edit-store-location');
     const bioIn = document.getElementById('edit-store-bio');
-    if (nameIn && store) nameIn.value = store.name;
-    if (locIn && store) locIn.value = store.location;
-    if (bioIn && store) bioIn.value = store.bio;
+    if (nameIn) nameIn.value = store.name;
+    if (locIn) locIn.value = store.location;
+    if (bioIn) bioIn.value = store.bio;
 
-    const incomeEntries = state.financeEntries.filter(e => e.type !== 'EXPENSE');
-    const expenseEntries = state.financeEntries.filter(e => e.type === 'EXPENSE');
-    const grossUsd = incomeEntries.reduce((acc, e) => acc + e.amountUsd, 0);
-    const expUsd = expenseEntries.reduce((acc, e) => acc + e.amountUsd, 0);
-    const netUsd = grossUsd - expUsd;
+    // Aislamiento Multi-Tenant por store_id en Caja
+    const storeEntries = state.cashRegisterEntries.filter(e => e.store_id === store.id);
+    const verifiedEntries = storeEntries.filter(e => e.status === 'VERIFIED');
+    const totalVerifiedUsd = verifiedEntries.reduce((acc, e) => acc + e.amountUsd, 0);
 
-    const fUsd = document.getElementById('fin-total-usd');
-    const fBs = document.getElementById('fin-total-bs');
-    const fExp = document.getElementById('fin-expenses-usd');
-    const fRate = document.getElementById('fin-active-rate');
-    if (fUsd) fUsd.textContent = '$' + netUsd.toFixed(2).replace('.', ',');
-    if (fBs) fBs.textContent = formatBs(netUsd);
-    if (fExp) fExp.textContent = '$' + expUsd.toFixed(2).replace('.', ',');
-    if (fRate) fRate.textContent = getEffectiveCatalogRate().toFixed(2).replace('.', ',') + ' Bs.';
+    // Escudo Cambiario: Reserva de reposición en USDT (65% costo mercancía ajustado por brecha BCV/USDT)
+    const gapFactor = state.binanceRate / state.bcvRate;
+    const replenishUsdt = totalVerifiedUsd * 0.65 * gapFactor;
+    const netMarginUsd = Math.max(0, totalVerifiedUsd - (totalVerifiedUsd * 0.65));
 
-    const sumWallet = (wName) => state.financeEntries
-        .filter(e => e.wallet.includes(wName))
-        .reduce((acc, e) => acc + (e.type === 'EXPENSE' ? -e.amountUsd : e.amountUsd), 0);
+    document.getElementById('fin-total-usd').textContent = '$' + totalVerifiedUsd.toFixed(2).replace('.', ',');
+    document.getElementById('fin-total-bs').textContent = formatBs(totalVerifiedUsd);
+    document.getElementById('fin-replenish-usdt').textContent = replenishUsdt.toFixed(2).replace('.', ',') + ' USDT';
+    document.getElementById('fin-net-margin').textContent = '$' + netMarginUsd.toFixed(2).replace('.', ',');
 
-    const wPm = document.getElementById('wallet-pm-total');
-    const wZelle = document.getElementById('wallet-zelle-total');
-    const wBin = document.getElementById('wallet-binance-total');
-    const wCash = document.getElementById('wallet-cash-total');
-    if (wPm) wPm.textContent = '$' + sumWallet('Pago Móvil').toFixed(2);
-    if (wZelle) wZelle.textContent = '$' + sumWallet('Zelle').toFixed(2);
-    if (wBin) wBin.textContent = '$' + sumWallet('Binance').toFixed(2);
-    if (wCash) wCash.textContent = '$' + sumWallet('Efectivo').toFixed(2);
+    const sumWallet = (wKey) => verifiedEntries
+        .filter(e => e.wallet.includes(wKey))
+        .reduce((acc, e) => acc + e.amountUsd, 0);
+
+    document.getElementById('wallet-pm-total').textContent = '$' + sumWallet('Pago Móvil').toFixed(2);
+    document.getElementById('wallet-zelle-total').textContent = '$' + sumWallet('Zelle').toFixed(2);
+    document.getElementById('wallet-binance-total').textContent = '$' + sumWallet('Binance').toFixed(2);
+    document.getElementById('wallet-cash-total').textContent = '$' + sumWallet('Efectivo').toFixed(2);
 
     const fList = document.getElementById('finance-entries-list');
     if (fList) {
-        fList.innerHTML = state.financeEntries.map(e => {
-            const isExp = e.type === 'EXPENSE';
-            return `
-                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
-                    <div><b class="text-white">${e.desc}</b><span class="block text-slate-400">${e.wallet} • ${e.date}</span></div>
-                    <span class="font-black ${isExp ? 'text-rose-400' : 'text-emerald-400'} tabular-nums">${isExp ? '-' : '+'}$${e.amountUsd.toFixed(2)}</span>
+        fList.innerHTML = storeEntries.map(e => `
+            <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <b class="text-white">${e.desc}</b>
+                    <span class="block text-slate-400">${e.wallet} • Ref: <b class="text-sky-300">${e.ref}</b> • ${e.date}</span>
                 </div>
-            `;
-        }).join('');
+                <div class="flex items-center gap-2">
+                    <span class="font-black text-emerald-400 tabular-nums">$${e.amountUsd.toFixed(2)}</span>
+                    <button onclick="togglePaymentVerification(${e.id})" class="px-2.5 py-1 rounded-xl font-black text-[11px] ${e.status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'}">
+                        ${e.status === 'VERIFIED' ? '✅ Verificado' : '⏳ Pendiente'}
+                    </button>
+                </div>
+            </div>
+        `).join('');
     }
 
     const pList = document.getElementById('admin-products-list');
-    if (pList && store) {
+    if (pList) {
         pList.innerHTML = store.products.map(p => `
             <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
                 <div><b class="text-white block">${p.name}</b><span class="text-emerald-400">$${p.price.toFixed(2)}</span></div>
@@ -864,216 +844,6 @@ function renderAdminPanel() {
             </div>
         `).join('');
     }
-
-    const feedAdmin = document.getElementById('admin-store-posts-list');
-    if (feedAdmin && store) {
-        feedAdmin.innerHTML = (store.posts || []).map(post => `
-            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-                <p class="text-slate-200">${post.text}</p>
-                <button onclick="deleteStorePost('${post.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold shrink-0">Eliminar</button>
-            </div>
-        `).join('');
-    }
-
-    syncProSuiteSelectors();
-}
-
-function syncProSuiteSelectors() {
-    const store = getCurrentStore();
-    if (!store) return;
-    const opts = store.products.map(p => `<option value="${p.id}">${p.name} ($${p.price.toFixed(2)})</option>`).join('');
-    ['pro-m1-product', 'pro-m2-product'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = opts;
-    });
-}
-
-function simulateWhatsAppCloudReply() {
-    const store = getCurrentStore();
-    const prod = store.products[0];
-    const pm = document.getElementById('pro-m5-pm')?.value || '';
-    const zelle = document.getElementById('pro-m5-zelle')?.value || '';
-    state.waQuotaUsed = Math.min(1000, state.waQuotaUsed + 1);
-    const qEl = document.getElementById('wa-quota-count');
-    const barEl = document.getElementById('wa-quota-bar');
-    if (qEl) qEl.textContent = state.waQuotaUsed;
-    if (barEl) barEl.style.width = Math.max(1, (state.waQuotaUsed / 1000) * 100) + '%';
-
-    const preview = document.getElementById('pro-m5-preview');
-    if (preview && prod) {
-        preview.textContent = `🤖 *${store.name} — Respuesta Consolidada:*\n📦 Producto: ${prod.name} (Stock Disponible)\n💵 Precio: $${prod.price.toFixed(2)} | ${formatBs(prod.price)}\n📲 Pago Móvil: ${pm}\n🇺🇸 Zelle: ${zelle}`;
-    }
-    showToast('📲 Respuesta consolidada generada (Cuota Meta actualizada)');
-}
-
-function copyWhatsAppWebhook() {
-    navigator.clipboard?.writeText('https://api.vendeplus.ve/v1/webhooks/whatsapp-cloud');
-    showToast('🔗 URL de Webhook WhatsApp Cloud API copiada');
-}
-
-function applyCartCouponCode() {
-    const code = (document.getElementById('cart-coupon-input')?.value || '').trim().toUpperCase();
-    const found = state.proCoupons.find(c => c.code === code && c.active);
-    if (!found) {
-        showToast('❌ Código de cupón inválido o inactivo');
-        return;
-    }
-    state.activeCoupon = found;
-    renderCartDrawer();
-    showToast(`🎟️ Cupón ${found.code} (-${found.pct}%) aplicado al carrito`);
-}
-
-function claimFlashOffer() {
-    if (state.flashOffer.units > 0) {
-        state.flashOffer.units -= 1;
-        document.getElementById('flash-offer-stock').textContent = `• ¡Quedan solo ${state.flashOffer.units} unidades!`;
-    }
-    addFeaturedLiveProduct();
-}
-
-function generateAffiliatePromoLink() {
-    const store = getCurrentStore();
-    const link = `https://vendeplus.ve/t/${store.id}?ref=PROMO5`;
-    navigator.clipboard?.writeText(link);
-    showToast('🤝 Enlace de revendedor (5% comisión) copiado');
-}
-
-function boostStoreToTopHomeFeed() {
-    const store = getCurrentStore();
-    if (store.posts && store.posts.length > 0) {
-        store.posts[0].tag = '🔥 DESTACADO TOP VENEZUELA';
-        store.posts[0].likes += 25;
-    }
-    setActiveView('home-feed');
-    showToast(`🚀 ¡${store.name} fijada en el Top del Inicio Global!`);
-}
-
-function applyPresetCover(url) {
-    const store = getCurrentStore();
-    if (!store || !url) return;
-    store.cover = url;
-    renderStorefront();
-    renderMarketplace();
-    saveVendePlusStorage();
-    showToast('🖼️ Portada actualizada correctamente');
-}
-
-function handleLocalImageUpload(event, target) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        const store = getCurrentStore();
-        if (!store) return;
-        if (target === 'logo') store.logo = e.target.result;
-        else store.cover = e.target.result;
-        renderStorefront();
-        renderMarketplace();
-        saveVendePlusStorage();
-        showToast(`✅ ${target === 'logo' ? 'Logo' : 'Portada'} cargado correctamente`);
-    };
-    reader.readAsDataURL(file);
-}
-
-function updateStoreIdentity() {
-    const store = getCurrentStore();
-    if (!store) return;
-    const nameVal = document.getElementById('edit-store-name')?.value.trim();
-    const locVal = document.getElementById('edit-store-location')?.value.trim();
-    const bioVal = document.getElementById('edit-store-bio')?.value.trim();
-    if (nameVal) store.name = nameVal;
-    if (locVal) {
-        store.location = locVal;
-        store.city = locVal.split(',')[0].trim() || store.city;
-    }
-    if (bioVal) store.bio = bioVal;
-    renderStorefront();
-    renderMarketplace();
-    renderAdminPanel();
-    saveVendePlusStorage();
-}
-
-function toggleStoreBadges() {
-    const cashea = document.getElementById('toggle-badge-cashea')?.checked;
-    const booking = document.getElementById('toggle-badge-booking')?.checked;
-    const affiliate = document.getElementById('toggle-badge-affiliate')?.checked;
-    document.getElementById('store-cashea-badge')?.classList.toggle('hidden', !cashea);
-    document.getElementById('store-booking-badge')?.classList.toggle('hidden', !booking);
-    document.getElementById('store-affiliate-badge')?.classList.toggle('hidden', !affiliate);
-    showToast('🏅 Insignias actualizadas');
-}
-
-function applyColorThemePreset(preset) {
-    const presets = {
-        fintech: { bg: '#060913', card: '#0D1323', accent: '#1877F2', text: '#F8FAFC', subtext: '#94A3B8', btn: '#1877F2' },
-        executive: { bg: '#F8FAFC', card: '#FFFFFF', accent: '#0F172A', text: '#0F172A', subtext: '#475569', btn: '#1877F2' },
-        gold: { bg: '#120D05', card: '#1E160A', accent: '#F59E0B', text: '#FEF3C7', subtext: '#D97706', btn: '#D97706' },
-        neon: { bg: '#0B0618', card: '#150B2E', accent: '#E879F9', text: '#FAF5FF', subtext: '#C084FC', btn: '#9333EA' }
-    };
-    const p = presets[preset];
-    if (!p) return;
-    document.getElementById('color-store-bg').value = p.bg;
-    document.getElementById('color-store-card').value = p.card;
-    document.getElementById('color-store-accent').value = p.accent;
-    document.getElementById('color-store-text').value = p.text;
-    document.getElementById('color-store-subtext').value = p.subtext;
-    document.getElementById('color-store-btn').value = p.btn;
-    updateCustomStoreColors();
-    showToast(`🎨 Tema "${preset.toUpperCase()}" aplicado`);
-}
-
-function updateCustomStoreColors() {
-    const root = document.documentElement.style;
-    root.setProperty('--store-bg', document.getElementById('color-store-bg')?.value || '#060913');
-    root.setProperty('--store-card-bg', document.getElementById('color-store-card')?.value || '#0D1323');
-    root.setProperty('--store-accent', document.getElementById('color-store-accent')?.value || '#1877F2');
-    root.setProperty('--store-text-primary', document.getElementById('color-store-text')?.value || '#F8FAFC');
-    root.setProperty('--store-text-secondary', document.getElementById('color-store-subtext')?.value || '#94A3B8');
-    root.setProperty('--store-btn-bg', document.getElementById('color-store-btn')?.value || '#1877F2');
-}
-
-function updateStoreTypography(fontVal) {
-    document.documentElement.style.setProperty('--store-font', fontVal);
-    showToast('🔤 Tipografía del catálogo actualizada');
-}
-
-function updateStoreAmbientConfig() {
-    const store = getCurrentStore();
-    if (!store) return;
-    store.animation = document.getElementById('store-ambient-select')?.value || 'none';
-    store.animMotion = document.getElementById('store-ambient-motion')?.value || 'bounce';
-    store.animText = document.getElementById('store-ambient-text')?.value || '';
-    renderStoreAmbientAnimation();
-    saveVendePlusStorage();
-}
-
-function addFinanceRecord(e) {
-    e.preventDefault();
-    const type = document.getElementById('fin-type-input')?.value || 'INCOME';
-    const desc = document.getElementById('fin-desc-input')?.value.trim();
-    const wallet = document.getElementById('fin-wallet-input')?.value || 'Pago Móvil Bs.';
-    const amountUsd = parseFloat(document.getElementById('fin-amount-input')?.value || '0');
-    if (!desc || amountUsd <= 0) return;
-    state.financeEntries.unshift({
-        id: Date.now(),
-        type,
-        desc,
-        amountUsd,
-        wallet,
-        bcv: getEffectiveCatalogRate(),
-        date: 'Ahora mismo'
-    });
-    e.target.reset();
-    renderAdminPanel();
-    saveVendePlusStorage();
-    showToast(type === 'EXPENSE' ? '➖ Egreso registrado en caja' : '➕ Ingreso registrado en caja');
-}
-
-function generateDailyCashClosing() {
-    const inc = state.financeEntries.filter(e => e.type !== 'EXPENSE').reduce((a, b) => a + b.amountUsd, 0);
-    const exp = state.financeEntries.filter(e => e.type === 'EXPENSE').reduce((a, b) => a + b.amountUsd, 0);
-    const net = inc - exp;
-    showToast(`🧾 Cierre del Día: Neto $${net.toFixed(2)} (${formatBs(net)})`);
 }
 
 function handleAddNewProduct(e) {
@@ -1081,61 +851,42 @@ function handleAddNewProduct(e) {
     const store = getCurrentStore();
     const name = document.getElementById('new-prod-name')?.value.trim();
     const price = parseFloat(document.getElementById('new-prod-price')?.value || '0');
-    const badge = document.getElementById('new-prod-badge')?.value.trim() || 'Nuevo';
+    const badge = document.getElementById('new-prod-badge')?.value.trim() || 'Disponible';
     const img = document.getElementById('new-prod-img')?.value.trim() || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80';
     if (!name || price <= 0) return;
-    store.products.unshift({ id: 'prod-' + Date.now(), name, price, badge, img });
+
+    const prod = { id: 'prod-' + Date.now(), store_id: store.id, name, price, badge, img };
+    store.products.unshift(prod);
     e.target.reset();
+    VendePlusAPI.syncTable('products', store.id, prod);
     renderAdminPanel();
     renderStorefront();
-    saveVendePlusStorage();
-    showToast(`📦 "${name}" agregado al catálogo`);
+    showToast(`📦 "${name}" agregado a ${store.name}`);
 }
 
 function deleteStoreProduct(prodId) {
     const store = getCurrentStore();
     store.products = store.products.filter(p => p.id !== prodId);
+    saveVendePlusStorage();
     renderAdminPanel();
     renderStorefront();
-    saveVendePlusStorage();
     showToast('🗑️ Producto eliminado');
 }
 
-function handleCreateStorePost(e) {
-    e.preventDefault();
+function updateStoreIdentity() {
     const store = getCurrentStore();
-    const text = document.getElementById('new-post-content')?.value.trim();
-    const img = document.getElementById('new-post-img')?.value.trim();
-    if (!text) return;
-    store.posts.unshift({ id: 'post-' + Date.now(), text, img, likes: 1, time: 'Ahora mismo', tag: 'Novedad' });
-    e.target.reset();
-    renderAdminPanel();
-    renderStorefront();
-    renderGlobalHomeFeed();
+    const nameVal = document.getElementById('edit-store-name')?.value.trim();
+    const locVal = document.getElementById('edit-store-location')?.value.trim();
+    const bioVal = document.getElementById('edit-store-bio')?.value.trim();
+    if (nameVal) store.name = nameVal;
+    if (locVal) store.location = locVal;
+    if (bioVal) store.bio = bioVal;
     saveVendePlusStorage();
-    showToast('📢 Publicación compartida en tu Tienda e Inicio Global');
-}
-
-function deleteStorePost(postId) {
-    const store = getCurrentStore();
-    store.posts = store.posts.filter(p => p.id !== postId);
-    renderAdminPanel();
     renderStorefront();
-    renderGlobalHomeFeed();
-    saveVendePlusStorage();
-    showToast('🗑️ Publicación eliminada');
 }
 
 function handleCreateNewStore(e) {
     e.preventDefault();
-    const current = getCurrentStore();
-    const maxStores = current?.plan === 'PRO' ? 3 : 1;
-    if (state.ownedStoreIds.length >= maxStores) {
-        showToast(maxStores === 1
-            ? '🔒 Plan Básico permite 1 tienda. Activa PRO IA para gestionar hasta 3 sucursales.'
-            : '🔒 Límite máximo de 3 sucursales alcanzado en Plan PRO.');
-        return;
-    }
     const name = document.getElementById('onb-store-name')?.value.trim();
     const city = document.getElementById('onb-store-city')?.value.trim();
     const bio = document.getElementById('onb-store-bio')?.value.trim();
@@ -1143,122 +894,66 @@ function handleCreateNewStore(e) {
     const newId = 'store-' + Date.now();
     STORES_DB[newId] = {
         id: newId,
+        store_id: newId,
+        category: 'general',
         name,
         city: city.split(',')[0].trim(),
         location: city,
-        bio: bio || 'Tienda oficial en VENDE+ Venezuela',
+        bio,
         cover: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=80',
         logo: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=300&q=80',
-        plan: current?.plan || 'FREE',
+        plan: 'Emprendedor ($19/mes)',
+        tierCode: 'EMPRENDEDOR',
+        expiresAt: '2027-03-01',
+        suspended: false,
         followers: 1,
-        marqueeText: `🚚 Bienvenidos a ${name} • Pagos Pago Móvil BCV, Zelle y Binance USDT`,
-        animation: 'tech',
-        animMotion: 'bounce',
-        animText: '✨ Nueva Sucursal',
+        marqueeText: `🚚 Bienvenidos a ${name} • Pago Móvil BCV, Zelle y Binance USDT`,
         products: [
-            { id: 'sp-' + Date.now(), name: 'Producto Destacado Inauguración', price: 19.99, badge: 'Nuevo', img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80' }
+            { id: 'sp-' + Date.now(), store_id: newId, name: 'Producto Destacado Inauguración', price: 19.99, badge: 'Nuevo', img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80' }
         ],
         posts: []
     };
     state.ownedStoreIds.push(newId);
     state.currentStoreId = newId;
     e.target.reset();
-    saveVendePlusStorage();
+    VendePlusAPI.syncTable('stores', newId, STORES_DB[newId]);
     setActiveView('profile');
-    showToast(`🚀 ¡Sucursal "${name}" creada!`);
+    showToast(`🚀 Sucursal "${name}" creada`);
 }
 
-function runAiPhotoStudio() {
-    const res = document.getElementById('ai-photo-result');
-    if (res) res.classList.remove('hidden');
-    showToast('🪄 Escena de estudio aplicada al catálogo');
+// =====================================================================
+// ESTRATEGIA IA EN 2 NIVELES & PAUSA INTELIGENTE 30 MINUTOS
+// =====================================================================
+function saveAiLevel1Config() {
+    state.aiLevel1Rules = document.getElementById('ai-level1-rules')?.value.trim() || state.aiLevel1Rules;
+    saveVendePlusStorage();
+    showToast('🤖 Reglas del Copiloto Web Nivel 1 guardadas');
 }
 
-function generateAiSalesCopy() {
-    const store = getCurrentStore();
-    const prod = store.products[0];
-    const out = document.getElementById('ai-copy-output');
-    if (out && prod) {
-        out.value = `🔥 ¡Disponible en ${store.name}! ${prod.name} por solo $${prod.price.toFixed(2)} (${formatBs(prod.price)}). Pide hoy por WhatsApp 📲`;
+function toggleSmartHumanPause(checked) {
+    state.smartHumanPauseEnabled = checked;
+    saveVendePlusStorage();
+    showToast(checked ? '⏸️ Pausa Inteligente de 30 min habilitada' : 'Pausa automática desactivada');
+}
+
+function simulateHumanTakeover() {
+    state.humanPausedUntil = Date.now() + 30 * 60 * 1000;
+    const ind = document.getElementById('human-pause-indicator');
+    if (ind) {
+        ind.textContent = '⏸️ Pausado 30 min (Humano en Chat)';
+        ind.className = 'px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 font-black text-[10px]';
     }
-    showToast('✨ Copy comercial generado');
+    showToast('🙋 Intervención humana detectada: Bot WhatsApp pausado por 30 minutos');
 }
 
-function executeAiCopilotCommand() {
-    const cmd = (document.getElementById('ai-copilot-cmd')?.value || '').toLowerCase();
-    const store = getCurrentStore();
-    if (cmd.includes('sube')) {
-        const pct = parseFloat(cmd.match(/(\d+)/)?.[1] || '5');
-        store.products.forEach(p => p.price = +(p.price * (1 + pct / 100)).toFixed(2));
-        showToast(`📈 Precios ajustados +${pct}%`);
-    } else if (cmd.includes('baja')) {
-        const pct = parseFloat(cmd.match(/(\d+)/)?.[1] || '10');
-        store.products.forEach(p => p.price = +(p.price * (1 - pct / 100)).toFixed(2));
-        showToast(`📉 Descuento -${pct}% aplicado`);
-    } else {
-        showToast('🤖 Comando ejecutado en el catálogo');
+function resumeWhatsAppBotNow() {
+    state.humanPausedUntil = null;
+    const ind = document.getElementById('human-pause-indicator');
+    if (ind) {
+        ind.textContent = '🟢 Bot Activo';
+        ind.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-black text-[10px]';
     }
-    renderStorefront();
-    renderAdminPanel();
-    saveVendePlusStorage();
-}
-
-function updateMarqueeFromPro(val) {
-    const store = getCurrentStore();
-    if (store) store.marqueeText = val;
-    const el = document.getElementById('store-marquee-text');
-    if (el) el.textContent = val;
-    saveVendePlusStorage();
-}
-
-function updateMarqueeMotionStyle(style) {
-    const wrap = document.getElementById('store-top-marquee');
-    if (!wrap) return;
-    wrap.classList.remove('banner-motion-pulse', 'banner-motion-wave', 'banner-motion-static');
-    if (style === 'pulse') wrap.classList.add('banner-motion-pulse');
-    if (style === 'wave') wrap.classList.add('banner-motion-wave');
-    if (style === 'static') wrap.classList.add('banner-motion-static');
-    showToast('🎞️ Movimiento del banner actualizado');
-}
-
-function updateMarqueeColorTheme(theme) {
-    const wrap = document.getElementById('store-top-marquee');
-    if (!wrap) return;
-    wrap.className = 'store-marquee-wrapper text-white py-2 px-4 text-xs font-extrabold border-b border-white/20 ' + (
-        theme === 'gold'
-            ? 'bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-700'
-            : theme === 'rose'
-                ? 'bg-gradient-to-r from-rose-700 via-pink-600 to-rose-700'
-                : 'bg-gradient-to-r from-blue-700 via-sky-600 to-emerald-600'
-    );
-}
-
-function copyCouponCode(code) {
-    navigator.clipboard?.writeText(code);
-    showToast(`🎟️ Cupón ${code} copiado`);
-}
-
-function importExpressBatchDemo() {
-    const store = getCurrentStore();
-    store.products.unshift({
-        id: 'batch-' + Date.now(),
-        name: 'Combo Importado Express PRO',
-        price: 29.99,
-        badge: 'Lote Express',
-        img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80'
-    });
-    renderStorefront();
-    renderAdminPanel();
-    saveVendePlusStorage();
-    showToast('⚡ Lote importado al catálogo');
-}
-
-function calculateWholesaleMargin() {
-    const cost = parseFloat(document.getElementById('pro-cost-input')?.value || '0');
-    const margin = parseFloat(document.getElementById('pro-margin-input')?.value || '35');
-    if (cost <= 0) return;
-    const pvp = cost * (1 + margin / 100);
-    showToast(`🧮 PVP Recomendado: $${pvp.toFixed(2)} (${formatBs(pvp)})`);
+    showToast('▶️ Agente WhatsApp VIP reanudado');
 }
 
 function toggleAiSellerChat() {
@@ -1268,16 +963,19 @@ function toggleAiSellerChat() {
 function sendQuickAiQuestion(q) {
     appendAiMessage('user', q);
     setTimeout(() => {
-        const cfg = state.aiSellerConfig;
-        const greeting = cfg.tone === 'ejecutivo' ? 'Estimado cliente,' : (cfg.tone === 'directo' ? '¡Activo!' : '¡Hola mi pana! 👋');
-        let reply = `${greeting} Soy ${cfg.name}. ${cfg.instructions}`;
-        if (q.toLowerCase().includes('tasa')) {
-            reply = `${greeting} Las tasas sincronizadas hoy son: 🇺🇸 BCV ${state.bcvRate.toFixed(2)} Bs. | 🇪🇺 Euro ${state.eurRate.toFixed(2)} Bs. | 🟡 Binance ${state.binanceRate.toFixed(2)} Bs.`;
-        } else if (q.toLowerCase().includes('delivery') || q.toLowerCase().includes('envío')) {
-            reply = `${greeting} ${cfg.policy}`;
+        const lower = q.toLowerCase();
+        let reply = `¡Hola! Soy el Copiloto IA de ${getCurrentStore().name}. Todos nuestros precios están sincronizados a tasa BCV (${state.bcvRate.toFixed(2)} Bs./$) y USDT (${state.binanceRate.toFixed(2)} Bs./$).`;
+        if (lower.includes('aveo') || lower.includes('compatib')) {
+            reply = '✅ Sí, tenemos disponible el Kit Correa de Tiempo Gates ($48,00) y Pastillas Cerámicas ($26,00) 100% compatibles con Chevrolet Aveo 2005–2014.';
+        } else if (lower.includes('tasa')) {
+            reply = `💱 Tasas del día: 🇺🇸 BCV ${state.bcvRate.toFixed(2)} Bs. | 🇪🇺 Euro ${state.eurRate.toFixed(2)} Bs. | 🟡 Binance USDT ${state.binanceRate.toFixed(2)} Bs.`;
+        } else if (lower.includes('carrito')) {
+            const firstProd = getCurrentStore().products[0];
+            if (firstProd) addToCart(firstProd.id);
+            reply = `🛒 Agregué "${firstProd.name}" a tu carrito. Haz clic en el botón Carrito arriba para finalizar tu pedido por WhatsApp.`;
         }
         appendAiMessage('ai', reply);
-    }, 300);
+    }, 280);
 }
 
 function handleAiSellerSubmit(e) {
@@ -1301,31 +999,91 @@ function appendAiMessage(sender, text) {
     box.scrollTop = box.scrollHeight;
 }
 
-function toggleNotificationsPanel() {
-    showToast('🔔 Tienes 2 notificaciones nuevas: Tasas Venezuela sincronizadas y 1 nuevo seguidor');
+// =====================================================================
+// PANEL MAESTRO NOVACLICK (ADMIN SAAS — SUSCRIPCIONES Y SUSPENSIÓN)
+// =====================================================================
+function openNovaClickModal() {
+    document.getElementById('novaclick-modal')?.classList.remove('hidden');
+    renderNovaClickTenants();
+}
+function closeNovaClickModal() {
+    document.getElementById('novaclick-modal')?.classList.add('hidden');
 }
 
-// Exponer explícitamente todos los manejadores globales
+function renderNovaClickTenants() {
+    const list = document.getElementById('novaclick-tenants-list');
+    if (!list) return;
+    list.innerHTML = Object.values(STORES_DB).map(st => `
+        <div class="p-3.5 rounded-2xl bg-slate-950 border ${st.suspended ? 'border-rose-500/50' : 'border-slate-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <b class="text-white text-sm">${st.name}</b>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${st.suspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                        ${st.suspended ? '⏸️ Suspendida por Falta de Pago' : '🟢 Activa'}
+                    </span>
+                </div>
+                <p class="text-slate-400 mt-0.5">ID: <code>${st.id}</code> • Vence: <b class="text-slate-200">${st.expiresAt}</b></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select onchange="changeTenantPlan('${st.id}', this.value)" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 font-bold">
+                    <option value="Emprendedor ($19/mes)" ${st.plan.includes('19') ? 'selected' : ''}>Emprendedor ($19)</option>
+                    <option value="Pro Taller ($35/mes)" ${st.plan.includes('35') ? 'selected' : ''}>Pro ($35)</option>
+                    <option value="VIP Total IA ($55/mes)" ${st.plan.includes('55') ? 'selected' : ''}>VIP Total ($55)</option>
+                </select>
+                <button onclick="toggleTenantSuspension('${st.id}')" class="px-3 py-1.5 rounded-xl font-black ${st.suspended ? 'bg-emerald-500 text-slate-950' : 'bg-rose-600 text-white'}">
+                    ${st.suspended ? '▶️ Reactivar' : '⏸️ Suspender'}
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function changeTenantPlan(storeId, newPlan) {
+    const st = STORES_DB[storeId];
+    if (!st) return;
+    st.plan = newPlan;
+    st.tierCode = newPlan.includes('55') ? 'VIP' : (newPlan.includes('35') ? 'PRO' : 'EMPRENDEDOR');
+    VendePlusAPI.syncTable('stores', storeId, { plan: newPlan, tierCode: st.tierCode });
+    renderNovaClickTenants();
+    renderStorefront();
+    renderAdminPanel();
+    showToast(`👑 Plan actualizado a ${newPlan}`);
+}
+
+function toggleTenantSuspension(storeId) {
+    const st = STORES_DB[storeId];
+    if (!st) return;
+    st.suspended = !st.suspended;
+    VendePlusAPI.syncTable('stores', storeId, { suspended: st.suspended });
+    renderNovaClickTenants();
+    renderStorefront();
+    renderGlobalHomeFeed();
+    showToast(st.suspended ? `⏸️ Tienda "${st.name}" suspendida por renovación` : `✅ Tienda "${st.name}" reactivada`);
+}
+
+// Exponer manejadores globales
 Object.assign(window, {
+    setAppTheme,
+    toggleClientPreviewMode,
     setActiveView,
     setUserRole,
-    toggleClientPreviewMode,
-    openBookingModal,
-    closeBookingModal,
-    submitStoreBooking,
     openBcvModal,
     closeBcvModal,
     updateVenezuelaRates,
     setActiveCatalogRateMode,
     convertForeignToBs,
     convertBsToForeign,
-    toggleLiveShoppingPanel,
-    addFeaturedLiveProduct,
     switchStoreTab,
     copyPriceListText,
+    quickSendItemToQuoter,
+    addInventoryItemToQuote,
+    addCustomServiceToQuote,
+    removeQuoteItem,
+    loadWorkshopDemoPreset,
+    renderQuotePreview,
+    sendQuoteWhatsApp,
     setHomeFeedFilter,
     renderGlobalHomeFeed,
-    likeStorePost,
     handleHomeFeedPrimaryAction,
     openStoreById,
     renderMarketplace,
@@ -1334,53 +1092,41 @@ Object.assign(window, {
     openShareModal,
     closeShareModal,
     copyStoreShareUrl,
+    openBookingModal,
+    closeBookingModal,
+    submitStoreBooking,
     toggleWishlist,
     addToCart,
     toggleCartDrawer,
+    copyPaymentData,
     changeCartQty,
     checkoutOrderWhatsApp,
     saveBuyerProfile,
-    switchMerchantPlan,
     switchAdminSubTab,
     switchOwnedStore,
-    simulateWhatsAppCloudReply,
-    copyWhatsAppWebhook,
-    applyCartCouponCode,
-    claimFlashOffer,
-    generateAffiliatePromoLink,
-    boostStoreToTopHomeFeed,
-    applyPresetCover,
-    handleLocalImageUpload,
-    updateStoreIdentity,
-    toggleStoreBadges,
-    applyColorThemePreset,
-    updateCustomStoreColors,
-    updateStoreTypography,
-    updateStoreAmbientConfig,
+    togglePaymentVerification,
     addFinanceRecord,
     generateDailyCashClosing,
     handleAddNewProduct,
     deleteStoreProduct,
-    handleCreateStorePost,
-    deleteStorePost,
+    updateStoreIdentity,
     handleCreateNewStore,
-    runAiPhotoStudio,
-    generateAiSalesCopy,
-    executeAiCopilotCommand,
-    updateMarqueeFromPro,
-    updateMarqueeMotionStyle,
-    updateMarqueeColorTheme,
-    copyCouponCode,
-    importExpressBatchDemo,
-    calculateWholesaleMargin,
+    saveAiLevel1Config,
+    toggleSmartHumanPause,
+    simulateHumanTakeover,
+    resumeWhatsAppBotNow,
     toggleAiSellerChat,
     sendQuickAiQuestion,
     handleAiSellerSubmit,
-    toggleNotificationsPanel
+    openNovaClickModal,
+    closeNovaClickModal,
+    changeTenantPlan,
+    toggleTenantSuspension
 });
 
 window.onload = function () {
     loadVendePlusStorage();
+    setAppTheme(state.theme || 'fintech');
     if (window.lucide) lucide.createIcons();
     setUserRole('seller');
     setActiveView('home-feed');
